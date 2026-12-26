@@ -1,0 +1,30 @@
+# Library: artists, albums, every song, sort and filter (assets/demo/library.gif).
+wait 1
+key Escape                # menu on the left
+wait 0.4
+key Down                  # the Library box
+wait 0.6
+key Return                # into it, on Server Library
+wait 0.6
+key Return                # its artists
+wait 2
+key b                     # its albums
+wait 1.8
+key b                     # …by artist
+wait 0.7
+key b                     # …newest
+wait 0.7
+key b                     # genres
+wait 0.9
+key b                     # every song
+wait 2
+key s                     # sort
+wait 1.2
+key s
+wait 1.2
+key S                     # reverse the sort
+wait 1.5
+key slash                 # filter this list
+wait 0.4
+type honey
+wait 2.5

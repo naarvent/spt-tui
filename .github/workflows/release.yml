@@ -1,0 +1,180 @@
+name: Build Windows installer
+
+# Publishing a release is a single tag push:
+#   git tag v0.3.0 && git push origin v0.3.0
+# This freezes the app with PyInstaller, adds mpv, packages the Inno Setup
+# installer, and attaches it to the GitHub Release for
+# the tag. `workflow_dispatch` runs the same build and uploads the installer as
+# a workflow artifact (for test runs, without touching a release).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: "3.12"
+  # The installer ships no third-party tool whose use may break a service's terms
+  # (2026-12-02): no librespot, no yt-dlp, no ytmusicapi. The user installs them
+  # (Settings fetches yt-dlp and ytmusicapi from their own upstream) after
+  # accepting a notice in the app (spt_tui/privacy/consent.py). mpv, a plain media player,
+  # is still bundled: MPV_TAG is a shinchiro/mpv-winbuild-cmake release (date tag).
+  MPV_TAG: "20261108"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          # Single source of truth: spt_tui/__init__.py. Read it without importing
+          # the app (no deps needed yet).
+          $v = python -c "import re, pathlib; print(re.search(r'__version__\s*=\s*\""([^\""]+)\""', pathlib.Path('spt_tui/__init__.py').read_text()).group(1))"
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Package version: $v"
+          if ($env:GITHUB_REF -like "refs/tags/*") {
+            $tag = $env:GITHUB_REF_NAME -replace '^v', ''
+            if ($tag -ne $v) {
+              Write-Error "Tag '$tag' does not match package version '$v'. Bump spt_tui/__init__.py to match the tag."
+              exit 1
+            }
+          }
+
+      - name: Release notes from CHANGELOG.md
+        # Before the long build: a version without its section stops here. The app shows
+        # this text in its «What's new» window.
+        shell: pwsh
+        run: |
+          python scripts/release_notes.py "${{ steps.ver.outputs.version }}" release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install app (with the Subsonic extra) and PyInstaller
+        # Only the subsonic extra (keyring): the ytmusic extra (ytmusicapi, yt-dlp)
+        # stays out of the installer on purpose; spt.spec excludes them too.
+        run: pip install ".[subsonic]" pyinstaller
+
+      - name: Freeze the app
+        run: pyinstaller spt.spec --noconfirm
+
+      - name: Cache the mpv download
+        id: cache-helpers
+        uses: actions/cache@v6
+        with:
+          path: helpers
+          key: helpers-mpv-${{ env.MPV_TAG }}
+
+      - name: Download mpv (pinned)
+        if: steps.cache-helpers.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          # Authenticated downloads through the GitHub API: anonymous requests to
+          # github.com release assets intermittently return "504 Gateway Time-out".
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path helpers | Out-Null
+          function Get-Release($repo, $tag, $patterns) {
+            for ($i = 1; $i -le 6; $i++) {
+              $ghArgs = @("release", "download", $tag, "-R", $repo, "--dir", "helpers", "--clobber")
+              foreach ($p in $patterns) { $ghArgs += @("-p", $p) }
+              & gh @ghArgs
+              if ($LASTEXITCODE -eq 0) { return }
+              Write-Host "Download attempt $i of $repo $tag failed; retrying..."
+              Start-Sleep -Seconds (10 * $i)
+            }
+            Write-Error "Could not download $repo $tag"; exit 1
+          }
+          # mpv: pinned shinchiro build (plain x86_64, no -v3, so it runs on any x64 CPU).
+          Get-Release "shinchiro/mpv-winbuild-cmake" $env:MPV_TAG @("mpv-x86_64-2*.7z")
+
+      - name: Bundle mpv beside the app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Get-ChildItem helpers -Filter "mpv-x86_64-2*.7z" | Select-Object -First 1
+          if (-not $archive) { Write-Error "mpv archive missing from helpers"; exit 1 }
+          7z x $archive.FullName -ompv-extract -y | Out-Null
+          Copy-Item mpv-extract\mpv.exe dist\spt\mpv.exe
+          Get-ChildItem mpv-extract -Filter *.dll | Copy-Item -Destination dist\spt\
+          Write-Host "Bundled $($archive.Name)"
+
+      - name: Smoke test the frozen app
+        shell: pwsh
+        run: |
+          $out = & dist\spt\spt.exe --version | Out-String
+          Write-Host $out
+          if ($out -notmatch [regex]::Escape("${{ steps.ver.outputs.version }}")) {
+            Write-Error "Frozen app did not report version ${{ steps.ver.outputs.version }}: $out"
+            exit 1
+          }
+          # --help imports argparse setup and every CLI option; --paths creates the data folder.
+          & dist\spt\spt.exe --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Error "spt.exe --help failed"; exit 1 }
+          & dist\spt\spt.exe --paths
+          if ($LASTEXITCODE -ne 0) { Write-Error "spt.exe --paths failed"; exit 1 }
+          # keyring / winrt must really be inside the freeze (collect_all folders) ...
+          foreach ($pkg in "keyring", "winrt") {
+            if (-not (Test-Path "dist\spt\_internal\$pkg")) {
+              Write-Error "Frozen app is missing the '$pkg' package"; exit 1
+            }
+          }
+          # ... and the third-party tools the user installs themselves must NOT be.
+          foreach ($pkg in "ytmusicapi", "yt_dlp") {
+            if (Test-Path "dist\spt\_internal\$pkg") { Write-Error "'$pkg' must not be in the installer"; exit 1 }
+          }
+          foreach ($f in "librespot.exe", "yt-dlp.exe") {
+            if (Test-Path "dist\spt\$f") { Write-Error "'$f' must not be in the installer"; exit 1 }
+          }
+          # And the bundled player must start.
+          dist\spt\mpv.exe --version | Select-Object -First 1
+          if ($LASTEXITCODE -ne 0) { Write-Error "bundled mpv.exe does not start"; exit 1 }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} installer\spt-tui.iss
+
+      - name: Compute checksums
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $inst = "dist\installer\spt-tui-setup-$ver.exe"
+          $out = "dist\installer\checksums.txt"
+          "$((Get-FileHash $inst -Algorithm SHA256).Hash)  spt-tui-setup-$ver.exe" | Out-File -Encoding ascii $out
+          "$((Get-FileHash dist\spt\mpv.exe -Algorithm SHA256).Hash)  mpv.exe" | Add-Content -Encoding ascii $out
+          Get-Content $out
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: spt-tui-setup-${{ steps.ver.outputs.version }}
+          path: |
+            dist/installer/spt-tui-setup-*.exe
+            dist/installer/checksums.txt
+
+      - name: Attach to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: release-notes.md
+          files: |
+            dist/installer/spt-tui-setup-*.exe
+            dist/installer/checksums.txt

@@ -1,0 +1,22 @@
+# Build a queue and save it as a playlist (assets/demo/create-playlist.gif).
+wait 1
+key slash
+type a
+wait 1
+key Return
+wait 1.5
+key Return                  # enter the Songs rows
+key c
+wait 0.5
+key Down c
+wait 0.5
+key Down c
+wait 0.5
+key Down c
+wait 1
+ctrl c                    # Queue
+wait 1.8
+key A                     # save the queue as a playlist (it takes the date as its name)
+wait 2
+key Escape
+wait 2.5

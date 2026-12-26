@@ -1,0 +1,145 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spt-tui"
+dynamic = ["version"]
+description = "A music client for your terminal (Spotify Premium, YouTube Music, Subsonic/Navidrome, local files), built with Textual. Not affiliated with Spotify."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+    { name = "naarvent_", email = "144608717+naarvent@users.noreply.github.com" },
+]
+keywords = ["spotify", "tui", "terminal", "textual", "music", "console"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
+    "Topic :: Terminals",
+]
+
+# Lower bounds are the versions this release was actually tested against
+# (Python 3.14). Major-version caps are applied only to Textual and Spotipy,
+# whose public APIs change across major releases and which this project calls
+# into directly.
+dependencies = [
+    "textual>=8.2,<9",
+    "spotipy>=2.26,<3",
+    "rich>=15.0",
+    "requests>=2.31",
+    "pyfiglet>=1.0",
+    "Pillow>=10.0",
+    "textual-image>=0.8",
+    # Audio tags: the local-files provider reads them, YouTube Music downloads get them.
+    "mutagen>=1.47",
+    # Media keys / playerctl / waybar on Linux (MPRIS over D-Bus): spt_tui/integrations/mpris_server.py.
+    # It used to come only with keyring (the subsonic extra), so MPRIS was silently off.
+    "jeepney>=0.8; sys_platform == 'linux'",
+    # Windows media controls (media keys, the media flyout, the lock screen):
+    # spt_tui/integrations/smtc_server.py. Windows only.
+    "winrt-runtime>=2.0; sys_platform == 'win32'",
+    "winrt-Windows.Foundation>=2.0; sys_platform == 'win32'",
+    "winrt-Windows.Media>=2.0; sys_platform == 'win32'",
+    "winrt-Windows.Media.Playback>=2.0; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams>=2.0; sys_platform == 'win32'",
+    # macOS and Windows have no secret-tool: without keyring the passwords and
+    # keys could only go to the private file (spt_tui/privacy/secret_store.py). Keychain
+    # on macOS, Credential Manager on Windows. On Linux it stays optional
+    # (the subsonic extra; secret-tool does the same job).
+    "keyring>=24; sys_platform == 'darwin' or sys_platform == 'win32'",
+    # macOS media controls (media keys, Control Center's Now Playing, the lock
+    # screen): spt_tui/integrations/macos_nowplaying.py, a helper process using Apple's
+    # MediaPlayer framework (Cocoa for NSApplication / NSRunLoop / NSImage).
+    "pyobjc-framework-MediaPlayer>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
+]
+
+# Optional providers. Each one also needs the `mpv` binary for playback (not a
+# Python package). Without these extras the provider is disabled with a clear
+# message instead of crashing. `ytmusic` installs third-party tools (ytmusicapi,
+# an unofficial YouTube Music client, and yt-dlp): the app uses them only after
+# the user accepts a notice that they are responsible for YouTube's terms
+# (spt_tui/privacy/consent.py). The Windows installer does not ship them.
+[project.optional-dependencies]
+subsonic = [
+    "keyring>=24",
+]
+ytmusic = [
+    "ytmusicapi>=1.8",
+    "mutagen>=1.47",
+    "yt-dlp>=2024.1",
+    # Scripts yt-dlp runs in a JavaScript runtime (deno / node) for YouTube: without them, HTTP 403.
+    "yt-dlp-ejs>=0.3",
+    # Lets yt-dlp read Chrome/Chromium cookies from the Secret Service (gnome-keyring...) on Linux.
+    "secretstorage>=3.3; sys_platform == 'linux'",
+]
+
+[project.urls]
+Homepage = "https://github.com/naarvent/spt-tui"
+Repository = "https://github.com/naarvent/spt-tui"
+Issues = "https://github.com/naarvent/spt-tui/issues"
+
+[project.scripts]
+spt-tui = "spt_tui.__main__:main"
+spt = "spt_tui.__main__:main"
+
+[tool.hatch.version]
+path = "spt_tui/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["spt_tui"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/spt_tui",
+    "/tests",
+    "/README.md",
+    "/LICENSE",
+    "/requirements.txt",
+]
+
+# ---------------------------------------------------------------- dev tools
+# Lint: only rules that catch real bugs (undefined names, unused imports, syntax,
+# pylint errors, duplicate dict keys). The style rules (E70x one-liners, E741…)
+# are left out on purpose: the code base uses them a lot and they are not bugs.
+# TODO: widen step by step (B, E7, PLW)
+[tool.ruff]
+target-version = "py310"
+extend-exclude = ["build", "dist", "installer", "Installer Setup"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "PLE", "B006"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["F401", "F811", "F841", "E402", "PLE2502"]
+
+# Type check: the app is a Textual App built from mixins, so mypy cannot see the
+# attributes each mixin uses from the others (≈1000 attr-defined). The noisy
+# codes are off; what stays on (call-arg, return, name-defined, syntax…) are
+# real mistakes. TODO: enable codes one at a time.
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_configs = true
+disable_error_code = [
+    "attr-defined", "assignment", "arg-type", "var-annotated", "union-attr",
+    "misc", "annotation-unchecked", "index", "has-type", "dict-item", "operator",
+    "return-value", "call-overload", "list-item", "override", "truthy-function",
+    "valid-type", "no-redef", "import-untyped", "import-not-found",
+]
+
+[tool.coverage.run]
+source = ["spt_tui"]
+parallel = true
+concurrency = ["thread"]
+omit = ["spt_tui/integrations/macos_nowplaying.py", "spt_tui/integrations/smtc_server.py"]
+
+[tool.coverage.report]
+skip_empty = true

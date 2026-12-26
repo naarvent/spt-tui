@@ -1,0 +1,18 @@
+# The provider list (assets/demo/providers.gif). Only the list is shown: no account of
+# any service is used, so the demo never switches to Spotify, YouTube Music or Navidrome.
+#: SPEED=1
+wait 0.8
+key P
+wait 1.5
+key Up
+wait 0.6
+key Up
+wait 0.6
+key Up
+wait 1
+key Down
+wait 0.6
+key Down
+wait 1.5
+key Escape
+wait 1

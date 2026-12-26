@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Secrets / local Spotify state — never commit
+.env
+.cache*
+*.cache_spotify_token
+spt_config.json
+*_cache.json
+*credentials*
+*token*.json
+
+# Logs
+*.log
+
+# Build / distribution artifacts (the installer is published to GitHub Releases,
+# not committed here)
+build/
+dist/
+*.egg-info/
+*.whl
+librespot-bin/
+librespot-cargo/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local agent workspace and design docs
+.claude/
+.agents/
+docs/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Obsidian vault config (README viewed as a vault)
+.obsidian/
+
+# Local-only helper files (personal paths / live network checks)
+PROBAR.md
+tests/check_*_live.py
+docs/superpowers/
+
+# Local backup copies (spotify.py.bak and friends): never in git, the wheel or the sdist (R-3)
+*.bak
+
+# coverage / linters
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Demo GIFs: they live in the wiki (scripts/demo/README.md)
+assets/demo/

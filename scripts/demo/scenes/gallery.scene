@@ -1,0 +1,45 @@
+# The pictures of the README's gallery (assets/*.png). The GIF of this scene is not used.
+wait 1
+key Escape                # menu on the left
+wait 0.4
+key Down                  # the Library box
+wait 0.5
+key Return
+wait 0.5
+key Return                # Server Library: artists
+wait 1.8
+key b                     # albums
+wait 1.8
+shot ../library.png
+key Escape
+wait 1
+key slash
+type night
+wait 1
+key Return
+wait 2
+shot ../search.png
+key Return                # enter the Songs rows
+wait 0.5
+key Return                # play the first one
+wait 2
+key y                     # listening stats
+wait 2.5
+shot ../stats.png
+key Escape
+wait 1
+key P                     # sources
+wait 2
+shot ../sources.png
+key Escape
+wait 1
+key question              # help
+wait 2
+shot ../help.png
+key Escape
+wait 1
+key less                  # settings, on Appearance
+wait 1.5
+times 3 key Down
+wait 1.5
+shot ../settings.png

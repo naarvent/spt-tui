@@ -1,0 +1,2 @@
+# Signed files: byte for byte, or their signature no longer matches (git on Windows changes line endings).
+tests/data/* -text

@@ -1,0 +1,23 @@
+# Synced lyrics and karaoke (assets/demo/lyrics-karaoke.gif). The lyrics are the demo's
+# own .lrc files (enhanced LRC with word times), written for it.
+wait 1
+key slash
+type orbit of small
+wait 1
+key Return
+wait 1.5
+key Return                  # enter the Songs rows
+wait 0.5
+key Return                  # play the first one
+wait 2
+key l                     # lyrics
+wait 5
+key k                     # karaoke
+wait 9
+shot ../karaoke.png
+key bracketright          # offset +0.25 s (shown in the status line)
+wait 1.5
+key bracketleft           # and back
+wait 4
+key l
+wait 1

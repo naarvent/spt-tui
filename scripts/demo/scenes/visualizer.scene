@@ -1,0 +1,19 @@
+# cava visualizer (assets/demo/visualizer.gif). Audio goes to a silent sink, so you hear
+# nothing; without pactl the bars stay flat.
+wait 1
+key slash
+type copper wires
+wait 1
+key Return
+wait 1.5
+key Return                  # enter the Songs rows
+wait 0.5
+key Return                  # play the first one
+wait 2
+key v                     # visualizer
+wait 6
+shot ../visualizer.png
+key M                     # mirrored
+wait 5
+key v
+wait 1

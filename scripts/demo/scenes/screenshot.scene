@@ -1,0 +1,17 @@
+# The picture at the top of the README (assets/screenshot.png): a playlist, playing.
+wait 1
+key Escape                # menu on the left
+wait 0.4
+key Down Down             # the Playlists box
+wait 0.5
+key Return                # into it
+wait 0.6
+key Return                # open the first playlist
+wait 1.8
+key Down
+wait 0.3
+key Return                # play the second song
+wait 24
+key Down Down
+wait 1
+shot ../screenshot.png

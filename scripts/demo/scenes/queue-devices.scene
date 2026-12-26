@@ -1,0 +1,31 @@
+# Queue, devices and help (assets/demo/queue-devices.gif).
+wait 1
+key slash
+type signal
+wait 1
+key Return
+wait 1.5
+key Return                  # enter the Songs rows
+wait 0.5
+key Return                  # play the first one
+wait 1.5
+key Down c                # queue the next results
+key Down c
+wait 1
+ctrl c                    # Queue view
+wait 2
+shot ../queue.png
+key Down                  # the last song (the queue opens on the first)
+wait 0.6
+shift Up                  # move it up
+wait 1
+key Delete                # remove one
+wait 1.5
+key Escape
+key d                     # devices
+wait 2.5
+key Escape
+key question              # help
+wait 3
+key Escape
+wait 1

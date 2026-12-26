@@ -1,0 +1,22 @@
+# The main tour (assets/demo/overview.gif): a playlist, play, lyrics, karaoke, next song.
+wait 1
+key Escape                # menu on the left
+wait 0.4
+key Down Down             # the Playlists box
+wait 0.5
+key Return                # into it
+wait 0.6
+key Return                # open the first playlist
+wait 1.8
+key Down
+wait 0.6
+key Return                # play the second song (it has lyrics)
+wait 3
+key l                     # lyrics
+wait 7
+key k                     # karaoke: word by word
+wait 8
+key l                     # back
+wait 1
+key n                     # next song
+wait 3
