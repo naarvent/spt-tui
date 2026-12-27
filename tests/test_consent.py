@@ -44,6 +44,7 @@ def on_disk() -> dict:
 def reset():
     config.LOCAL_CFG = {}
     config.save_local_config({})
+    consent.accept(consent.SPOTIFY_TERMS)     # its own card at start is not what this suite checks
 
 
 def test_module():

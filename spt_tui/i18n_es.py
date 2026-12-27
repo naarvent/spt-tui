@@ -2679,6 +2679,24 @@ ES: Dict[str, str] = {
         'Desconectar Spotify: borrar su token, los inicios de sesión, las cachés y el historial',
     'Your Spotify sign-in has expired: sign in again from the app.':
         'La sesión de Spotify ha caducado: inicia sesión otra vez desde la app.',
+    'Before you connect Spotify':
+        'Antes de conectar Spotify',
+    'Terms of use and privacy':
+        'Condiciones de uso y privacidad',
+    'spt-tui is not made or endorsed by Spotify. It uses your own Spotify developer app and keeps everything on your computer.':
+        'spt-tui no está hecho ni respaldado por Spotify. Usa tu propia app de desarrollador de Spotify y lo guarda todo en tu equipo.',
+    'Terms: no warranties from Spotify; do not reverse-engineer it or copy (rip) its audio.':
+        'Condiciones: Spotify no da ninguna garantía; no hagas ingeniería inversa ni copies (ripees) su audio.',
+    'Privacy: your sign-in, temporary caches and listening history stay here. Settings › Privacy › Disconnect Spotify deletes them.':
+        'Privacidad: tu sesión, las cachés temporales y el historial se quedan aquí. Ajustes › Privacidad › Desconectar Spotify los borra.',
+    'Read both before accepting: github.com/naarvent/spt-tui (TERMS.md and PRIVACY.md).':
+        'Lee las dos antes de aceptar: github.com/naarvent/spt-tui (TERMS.md y PRIVACY.md).',
+    'Spotify · terms of use':
+        'Spotify · condiciones de uso',
+    'Without accepting, spt-tui still works with your other sources.':
+        'Si no aceptas, spt-tui sigue funcionando con tus otras fuentes.',
+    'I accept':
+        'Acepto',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":

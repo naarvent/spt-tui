@@ -29,6 +29,7 @@ LASTFM_RADIO = "lastfm_radio"
 YOUTUBE_TO_SERVER = "youtube_to_server"
 YOUTUBE_COOKIES = "youtube_cookies"
 EXPORTIFY = "exportify"
+SPOTIFY_TERMS = "spotify_terms"     # Developer Terms V.11 / V.12: end-user agreement and privacy policy
 
 _RESPONSIBLE = ("[b]You are responsible[/b] for using it and for following the service's terms and the law "
                 "where you live. spt-tui's authors do not provide or endorse this tool and accept no "
@@ -118,6 +119,23 @@ COMPONENTS: Dict[str, Dict[str, Any]] = {
 }
 
 
+# Cards that are not third-party tools: never listed in Settings › Third-party tools.
+NOTICES: Dict[str, Dict[str, Any]] = {
+    SPOTIFY_TERMS: {
+        "title": 'Before you connect Spotify',
+        "name": 'Terms of use and privacy',
+        "what": 'spt-tui is not made or endorsed by Spotify. It uses your own Spotify developer app and keeps everything on your computer.',
+        "details": ('Terms: no warranties from Spotify; do not reverse-engineer it or copy (rip) its audio.',
+                    'Privacy: your sign-in, temporary caches and listening history stay here. Settings › Privacy › Disconnect Spotify deletes them.'),
+        "terms": 'Read both before accepting: github.com/naarvent/spt-tui (TERMS.md and PRIVACY.md).',
+        "step": 'Spotify · terms of use',
+        "help": 'Without accepting, spt-tui still works with your other sources.',
+        "accept": 'I accept',
+        "responsible": "",
+    },
+}
+
+
 class ConsentRequired(RuntimeError):
     """A third-party tool was about to be used without the user's acceptance."""
 
@@ -152,7 +170,7 @@ def accepted(key: str) -> bool:
 
 def accept(key: str) -> bool:
     """Record the acceptance of ``key``. True if it reached spt_config.json."""
-    if key not in COMPONENTS:
+    if key not in COMPONENTS and key not in NOTICES:
         raise KeyError(key)
     if not isinstance(config.LOCAL_CFG, dict):
         config.LOCAL_CFG = {}
@@ -189,10 +207,11 @@ def accepted_list() -> List[str]:
 def notice(key: str) -> Optional[Dict[str, Any]]:
     """The card's texts for ``key``, translated: ``{"title", "name", "what", "terms", "responsible",
     "details" (list, maybe empty), "accept" (button text)}``."""
-    c = COMPONENTS.get(key)
+    c = COMPONENTS.get(key) or NOTICES.get(key)
     if not c:
         return None
     return {"title": _t(c["title"]), "name": _t(c["name"]), "what": _t(c["what"]),
-            "terms": _t(c["terms"]), "responsible": _t(_RESPONSIBLE),
+            "terms": _t(c["terms"]), "responsible": (_t(c.get("responsible", _RESPONSIBLE)) if c.get("responsible", _RESPONSIBLE) else ""),
+            "step": c.get("step") or "", "help": c.get("help") or "",
             "details": [_t(d) for d in c.get("details") or ()],
             "accept": _t(c.get("accept") or "I accept and take responsibility")}

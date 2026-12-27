@@ -593,6 +593,10 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             else:
                 # A8: the single startup loader below covers SPT_AUTO_LOAD_PLAYLISTS too.
                 self._defer_now = False
+                if getattr(self.spotify, "name", None) == "spotify":
+                    # Signed in before the terms existed: asked once.
+                    self.call_after_refresh(lambda: self._with_consent(
+                        consent.SPOTIFY_TERMS, lambda: None, self.action_choose_provider))
         except Exception:
             logger.exception("on_mount overall failed")
             if getattr(self, '_auto_load_playlists', False):

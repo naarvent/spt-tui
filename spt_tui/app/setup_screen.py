@@ -28,6 +28,7 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Static
 
+from ..privacy import consent
 from .. import config
 from ..config import logger
 from ..i18n import LANGUAGES, language, set_language, t
@@ -336,6 +337,13 @@ class SpotifySetupScreen(FitButtons, CardNav, ModalScreen):
             bad.focus()
             return
         self._set_error("")
+        ask = getattr(self.app, "_with_consent", None)
+        if callable(ask):
+            ask(consent.SPOTIFY_TERMS, lambda: self._save_and_authorize(cid, sec, uri))
+        else:
+            self._save_and_authorize(cid, sec, uri)
+
+    def _save_and_authorize(self, cid: str, sec: str, uri: str) -> None:
         if not sec:
             config.save_credentials(cid, sec, uri)        # PKCE: nothing goes to the keyring
             self._warn_if_not_saved()

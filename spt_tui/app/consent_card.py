@@ -61,13 +61,14 @@ class ConsentScreen(CardScreen):
         n = self.texts
         yield self._card(
             n.get("title") or _t("Turn on a third-party tool?"),
-            Static(_t("Third-party tool · {}", n.get("name", self.key)), classes="card-step"),
+            Static(_t(n["step"]) if n.get("step") else _t("Third-party tool · {}", n.get("name", self.key)),
+                   classes="card-step"),
             Static(n.get("what", ""), classes="card-text"),
             *([Static(self.using, classes="card-text card-using")] if self.using else []),
             *[Static("• " + d, classes="card-text") for d in n.get("details") or ()],
             Static(n.get("terms", ""), classes="card-warn"),
             Static(n.get("responsible", ""), classes="card-text"),
-            Static(_t("spt-tui keeps working without it. You can turn it off again in Settings › Third-party tools."),
+            Static(_t(n.get("help") or "spt-tui keeps working without it. You can turn it off again in Settings › Third-party tools."),
                    classes="card-help"),
             Horizontal(Button(_t("Cancel"), variant="primary", id="cs_cancel", compact=True),
                        Button(n.get("accept") or _t("I accept and take responsibility"), variant="warning", id="cs_accept", compact=True),
