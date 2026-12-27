@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -112,6 +113,21 @@ def set_log_level(name: str) -> None:
         return
     for target in (_handler, root_logger, logger):
         target.setLevel(level)
+
+_IGNORED_SEEN: set = set()
+
+
+def warn_ignored() -> None:
+    """Call inside an ``except`` that only keeps the app running: the error and its
+    traceback reach the log at the default level, once per place (timers repeat)."""
+    frame = sys._getframe(1)
+    site = (frame.f_code.co_filename, frame.f_lineno)
+    if site in _IGNORED_SEEN:
+        return
+    _IGNORED_SEEN.add(site)
+    logger.warning("ignored exception in %s (%s:%d)", frame.f_code.co_name,
+                   os.path.basename(site[0]), site[1], exc_info=True)
+
 
 for _noisy in ("spotipy", "requests", "urllib3"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)

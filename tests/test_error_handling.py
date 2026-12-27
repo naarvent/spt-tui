@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from textual.app import ScreenStackError
 from textual.css.query import NoMatches
 
+from spt_tui import config
 from spt_tui.app.navigation import NavigationMixin
 from spt_tui.app.now_bar import NowBarMixin
 from spt_tui.app.search_feedback import SearchFeedbackMixin
@@ -48,6 +49,45 @@ def test_missing_widgets():
             check(f"{name}: a {exc.__name__} is not an error", ok, why)
 
 
+class Keep(logging.Handler):
+    def __init__(self):
+        super().__init__()
+        self.lines = []
+        self.setFormatter(config._formatter)          # the real one: it redacts
+
+    def emit(self, record):
+        self.lines.append(self.format(record))
+
+
+def swallow(message):
+    try:
+        raise ValueError(message)
+    except Exception:
+        config.warn_ignored()
+
+
+def test_warn_ignored():
+    keep = Keep()
+    config.logger.addHandler(keep)
+    try:
+        check("the default level is INFO, where debug lines are lost", config.logger.level == logging.INFO)
+        for _ in range(3):
+            swallow("http://host/rest/ping?u=me&t=abc123&s=salt99")
+        check("one line however often the same place fails", len(keep.lines) == 1, len(keep.lines))
+        text = keep.lines[0] if keep.lines else ""
+        check("...with the level, the place and the traceback",
+              "[WARNING]" in text and "swallow" in text and "Traceback" in text, text)
+        check("...and no secrets", "abc123" not in text and "salt99" not in text, text)
+        try:
+            raise KeyError("other")
+        except Exception:
+            config.warn_ignored()
+        check("another place is reported on its own", len(keep.lines) == 2, len(keep.lines))
+    finally:
+        config.logger.removeHandler(keep)
+
+
 test_missing_widgets()
+test_warn_ignored()
 print(f"{sum(ok for _, ok in results)}/{len(results)} checks passed")
 sys.exit(0 if all(ok for _, ok in results) else 1)
