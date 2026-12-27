@@ -54,6 +54,7 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("refresh", "ctrl+r", "Refresh", "Reload the open view", S_NAV),
     # --- Playback -----------------------------------------------------------
     KeyDef("play_pause", "space", "Play/Pause", "Play / pause", S_PLAY),
+    KeyDef("sleep_timer", "T", "Sleep timer", "Stop the music after 15, 30, 60 or 90 minutes", S_PLAY),
     KeyDef("next", "n", "Next", "Next track", S_PLAY),
     KeyDef("prev_logic", "p", "Prev/Restart", "Previous track (restarts the current one first)", S_PLAY),
     KeyDef("seek_back", "ctrl+left", "- s", "Seek back (seconds set in Settings)", S_PLAY),

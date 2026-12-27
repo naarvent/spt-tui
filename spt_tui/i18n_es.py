@@ -1133,7 +1133,7 @@ ES: Dict[str, str] = {
         "[b]Volumen restaurado al {}%[/b]",
     "[b]Saved.[/b] The equalizer and the speed apply to YouTube Music, Subsonic, Jellyfin and local files "
     "(Spotify plays on its own device).":
-        "[b]Guardado.[/b] El ecualizador y la velocidad se aplican a YouTube Music, Subsonic y archivos "
+        "[b]Guardado.[/b] El ecualizador y la velocidad se aplican a YouTube Music, Subsonic, Jellyfin y archivos "
         "locales (Spotify suena en su propio dispositivo).",
     "[b]Speed:[/b] 1×":
         "[b]Velocidad:[/b] 1×",
@@ -1475,9 +1475,9 @@ ES: Dict[str, str] = {
     # --- ajustes (resto) ---
     "Fields":
         "Campos",
-    " The active provider plays on its own device: these apply to YouTube Music, Subsonic and local "
+    " The active provider plays on its own device: these apply to YouTube Music, Subsonic, Jellyfin and local "
     "files.":
-        " El proveedor activo suena en su propio dispositivo: esto se aplica a YouTube Music, Subsonic y "
+        " El proveedor activo suena en su propio dispositivo: esto se aplica a YouTube Music, Subsonic, Jellyfin y "
         "archivos locales.",
     "Ten-band equalizer preset (bars: {} Hz). Enter applies it at once; the key E cycles presets "
     "from anywhere.{} Your own curve: \"eq_bands\" (ten dB values) in spt_config.json.":
@@ -2807,6 +2807,18 @@ ES: Dict[str, str] = {
         'Sin aceptar las condiciones, Spotify se queda sin sesión.',
     'See the log for its output.':
         'Mira el registro para ver qué dijo.',
+    'Sleep timer':
+        'Temporizador',
+    'Stop the music after 15, 30, 60 or 90 minutes':
+        'Parar la música a los 15, 30, 60 o 90 minutos',
+    'The music stops in {} min. Press the key again to change it.':
+        'La música se para en {} min. Pulsa otra vez para cambiarlo.',
+    'Sleep timer off.':
+        'Temporizador apagado.',
+    'The music will stop in {} min.':
+        'La música se parará en {} min.',
+    'Sleep timer: paused.':
+        'Temporizador: en pausa.',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":
