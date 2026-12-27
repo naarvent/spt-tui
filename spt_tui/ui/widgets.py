@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from textual.containers import VerticalScroll
-from textual.widgets import DataTable, Input, Static
+from textual.widgets import DataTable, Footer, Input, Static
 from rich.text import Text
 from ..i18n import t as _t
 
@@ -235,3 +235,20 @@ class ViewFilterInput(Input):
         fn = getattr(self.app, "_leave_view_filter", None)
         if fn is not None:
             fn()
+
+
+class KeyHints(Footer):
+    """The key-hints bar, without Textual's leak (8.2.8): every redraw makes new keys bound to
+    ``Footer.compact`` and the bindings of the old ones are never dropped, so they (and their
+    styles) stayed in memory for the whole session. Hidden (the default) it draws no keys at all;
+    shown, the old bindings are dropped after each redraw."""
+
+    def compose(self):
+        if self.display:
+            yield from super().compose()
+
+    async def recompose(self) -> None:
+        await super().recompose()
+        bound = getattr(self, "__watchers", {}).get("compact")
+        if bound:
+            bound[:] = [(node, callback) for node, callback in bound if node is self or node.is_attached]

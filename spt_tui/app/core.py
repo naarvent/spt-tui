@@ -31,7 +31,7 @@ from ..constants import LIBRARY_ITEMS, build_welcome
 from ..providers import create_provider, CAPABILITY_LABELS
 from ..playback.local_player import LOCAL_START_SENTINEL
 from ..playback.soloist import make_local_player
-from ..ui.widgets import ContentPanel
+from ..ui.widgets import ContentPanel, KeyHints
 from ..i18n import t as _t
 from .prompt_input import PromptInputMixin, YES_ANSWERS  # noqa: F401  (YES_ANSWERS re-exported: tests read core.YES_ANSWERS)
 from .help_keys import HelpKeysMixin
@@ -191,7 +191,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
         self.status_line = Static("", id="status_line")
         yield self.status_line
 
-        yield Footer(show_command_palette=False)
+        yield KeyHints(show_command_palette=False)
 
     # ------------------------------------------------------------------ #
     # Spotify sign-in (one modal screen: app/setup_screen.py)
@@ -321,7 +321,9 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
     def _apply_key_hints(self, on: bool) -> None:
         """Show / hide the bottom bar with the key hints (Settings > Appearance)."""
         try:
-            self.query_one(Footer).display = bool(on)
+            footer = self.query_one(Footer)
+            footer.display = bool(on)
+            footer.refresh(recompose=True)     # hidden it has no keys: draw (or drop) them
         except Exception:
             logger.exception("could not toggle the key hints bar")
         self._place_status_line()      # a message on screen moves off / onto the key-hints row
