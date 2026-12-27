@@ -248,6 +248,9 @@ class KeyHints(Footer):
             yield from super().compose()
 
     async def recompose(self) -> None:
+        # Hidden and already empty: nothing to draw, and Textual would restyle the screen.
+        if not self.display and not self.children:
+            return
         await super().recompose()
         bound = getattr(self, "__watchers", {}).get("compact")
         if bound:

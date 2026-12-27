@@ -80,7 +80,58 @@ async def one(shown):
         app.exit()
 
 
+def expected(app):
+    """The actions the bar should list for what has the focus now."""
+    return {b.action for (_, b, _, _) in app.screen.active_bindings.values() if b.show}
+
+
+async def settings_show():
+    """Hidden, the bar is not redrawn at all; shown from Settings it has the keys of the
+    current context at once, with no further change of focus."""
+    saved = {}
+    config.save_local_config = lambda cfg: saved.update(cfg)
+    config.LOCAL_CFG = {"show_key_hints": False}
+    app = TApp()
+    real, redraws = Footer.recompose, []
+
+    async def counted(self):
+        redraws.append(1)
+        await real(self)
+    Footer.recompose = counted
+    try:
+        async with app.run_test(size=(160, 40)) as pilot:
+            for _ in range(4):
+                await pilot.pause(); await asyncio.sleep(0.05)
+            redraws.clear()
+            await redraw(app, pilot)
+            app.search_input.focus(); await pilot.pause()
+            app.lib_list.focus(); await pilot.pause()
+            check("hidden: never recomposed", not redraws, f"{len(redraws)} times")
+            app.action_prompt_settings()
+            for _ in range(6):
+                await pilot.pause(); await asyncio.sleep(0.05)
+            app.hints_select.highlighted = 0            # "Show"
+            focused = app.focused
+            app.hints_select.action_select()
+            for _ in range(3):
+                await pilot.pause()
+            bar = app.query_one(Footer)
+            drawn = {k.action for k in bar.query(FooterKey)}
+            check("shown from Settings: the focus has not moved", app.focused is focused or focused is None,
+                  f"{focused} -> {app.focused}")
+            check("shown from Settings: the keys of this context are there",
+                  bool(drawn) and drawn == expected(app), f"{sorted(drawn)} vs {sorted(expected(app))}")
+            app.exit()
+    finally:
+        Footer.recompose = real
+
+
 def main():
+    try:
+        asyncio.run(settings_show())
+    except Exception as exc:
+        traceback.print_exc()
+        check("settings ran", False, repr(exc))
     for shown in (False, True):
         try:
             asyncio.run(one(shown))
