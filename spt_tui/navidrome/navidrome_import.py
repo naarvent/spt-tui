@@ -583,10 +583,12 @@ class NavidromeImporter:
         track, info = meta.get("track") or {}, meta.get("info") or {}
         rel = uploader.remote_path(track, info, os.path.basename(path))
         taken = self.registry.paths()
-        if taken.get(rel, key) != key:
+        if {k.casefold(): v for k, v in taken.items()}.get(rel.casefold(), key) != key:
             stem, ext = os.path.splitext(rel)
             rel = f"{stem} [{uploader.clean_part(key.split(':', 1)[-1], 'x')[:24]}]{ext}"
         with self._timed("upload (WebDAV)"):
+            rel = uploader.free_name(self.dav, rel, path, track, lyrics_embed.with_lyrics,
+                                     (self.registry.get(key) or {}).get("path") == rel, key.split(":", 1)[-1])
             sent, size = uploader.put_checked(self.dav, rel, path, track, lyrics_embed.with_lyrics)
         if sent:
             self.summary["uploaded"] += 1

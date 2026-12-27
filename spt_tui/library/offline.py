@@ -695,6 +695,8 @@ class OfflineStore:
                             if info:
                                 e["info"] = _info_to_store(info)
                         ok = bool(tagged)
+                        if orig_name != e["file"]:
+                            self._save()        # the old file is gone: the index must say so now
                 finally:
                     for f in (work_copy, os.path.join(work_dir, os.path.splitext(os.path.basename(work_copy))[0] + ".opus")):
                         try:

@@ -299,6 +299,28 @@ def start_scan(subsonic_url: str, user: str, password: str, *, session=None, tim
         return False
 
 
+def free_name(client, rel: str, path: str, track: dict, lyrics, owned: bool, tag: str) -> str:
+    """``rel``, unless a file this app never sent is there with other content (the user's own rip of
+    the same song): then ``rel`` with ``tag``, so nothing of theirs is overwritten."""
+    if owned or not client.exists(rel):
+        return rel
+    try:
+        if client.exists(rel, size=os.path.getsize(path)):
+            return rel                  # the same file
+        tmp = lyrics(path, track) if lyrics else None
+    except OSError:
+        return rel                      # our own file cannot be read: the put says so
+    if tmp:
+        try:
+            if client.exists(rel, size=os.path.getsize(tmp)):
+                return rel              # our copy with the lyrics inside
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+    stem, ext = os.path.splitext(rel)
+    return f"{stem} [{clean_part(tag, 'x')[:24]}]{ext}"
+
+
 def put_checked(client, rel: str, path: str, track: dict,
                 lyrics: Optional[Callable[[str, dict], Optional[str]]] = None) -> Tuple[bool, int]:
     """Send ``path`` to ``rel`` unless the server has it whole; ``(sent, size on the server)``.
@@ -391,6 +413,7 @@ def upload_pending(store, client: WebDAVClient, *, scan: Optional[Callable[[], b
     out["not_ready"] = len(ids) - len(ready)          # left for later, NOT marked as uploaded
     ids = ready
     taken = dict(store.uploaded_paths()) if hasattr(store, "uploaded_paths") else {}
+    lower = {k.casefold(): v for k, v in taken.items()}      # a share may ignore case
     try:
         for n, tid in enumerate(ids, 1):
             if should_stop is not None and should_stop():
@@ -404,15 +427,18 @@ def upload_pending(store, client: WebDAVClient, *, scan: Optional[Callable[[], b
             except Exception as exc:
                 out["failed"].append((tid, type(exc).__name__))
                 continue
-            if taken.get(rel, tid) != tid:
+            owned = taken.get(rel) == tid
+            if lower.get(rel.casefold(), tid) != tid:
                 # Another track already owns this path (live and studio version with the same title and
                 # no track number): keep both, or the second would be "skipped" without ever uploading.
                 stem, ext = os.path.splitext(rel)
                 rel = f"{stem} [{clean_part(tid, 'x')[:24]}]{ext}"
-            taken[rel] = tid
             if progress:
                 progress(n, len(ids), rel)
             try:
+                rel = free_name(client, rel, path, meta.get("track") or {}, lyrics,
+                                owned or taken.get(rel) == tid, str(tid))
+                taken[rel] = lower[rel.casefold()] = tid
                 sent, _size = put_checked(client, rel, path, meta.get("track") or {}, lyrics)
                 out["uploaded" if sent else "skipped"] += 1
                 store.mark_uploaded(tid, rel)

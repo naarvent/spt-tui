@@ -145,9 +145,11 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
             # in another view, and the label follows _right_view.
             source_label = self._queue_source_label(focused)
 
+            asked = self.spotify         # the provider of this song, even if it is switched before the job runs
+
             def worker():
                 try:
-                    self.spotify.add_to_queue(uri)
+                    asked.add_to_queue(uri)
                 except Exception as e:
                     err_msg = rich_escape(str(e))
                     try:
@@ -166,6 +168,8 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
                         "source": source_label or row_obj.get('source', '') or '',
                         "added_at": int(time.time() * 1000),
                     }
+                    if asked is not self.spotify:
+                        return                   # its queue was reset with the switch
                     with _LOCAL_QUEUE_LOCK:      # the refresh filters it from another thread (L3-10)
                         self._local_queue.append(qitem)
                 except Exception:

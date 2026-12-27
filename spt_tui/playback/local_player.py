@@ -320,6 +320,8 @@ class LocalPlayer:
         if self.is_authenticated():
             self._emit("auth_ok", {})
             return True
+        if self._proc is not proc:
+            return False                # stopped on purpose (turned off, another player)
         if proc.poll() is not None:
             self._emit("auth_failed", {"reason": self.last_error or
                                        _t("librespot exited ({})", proc.returncode)})

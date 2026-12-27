@@ -375,6 +375,8 @@ class ProviderSwitchMixin:
         with self._deferred_lock:
             pending, self._deferred_closes = list(self.__dict__.get("_deferred_closes") or []), []
         for prov in pending:
+            if prov is getattr(self, "spotify", None):
+                continue                # switched back to it meanwhile: it is in use
             try:
                 self._close_provider_resources(prov)
             except Exception:
@@ -411,6 +413,8 @@ class ProviderSwitchMixin:
             #    playing otherwise), then release it (mpv, sockets, librespot).
             self._session_save(force=True, prov=old)
             pause_warning = self._pause_outgoing(old)
+            # The old player goes now: a close deferred by an import must not find the new one.
+            self._stop_local_player(old)
             if getattr(self, "_import_running", False) and old is not None:
                 self._close_after_import(old)       # the import still uses it
             else:
@@ -492,14 +496,18 @@ class ProviderSwitchMixin:
         label = _t(getattr(prov, "display_name", "the previous provider"))
         return (_t("[b]could not pause {}[/b]: it may still be playing on its device", rich_escape(str(label))))
 
-    def _close_provider_resources(self, prov) -> None:
+    def _stop_local_player(self, prov) -> None:
+        """Stop and forget the local player if it plays for ``prov``."""
         lp = getattr(self, "local_player", None)
-        if lp is not None:
+        if lp is not None and getattr(lp, "_spotify", prov) is prov:
             try:
                 lp.stop()
             except Exception:
                 logger.exception("stopping librespot during provider switch failed")
             self.local_player = None
+
+    def _close_provider_resources(self, prov) -> None:
+        self._stop_local_player(prov)
         close = getattr(prov, "close", None)
         if callable(close):
             try:

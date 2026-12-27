@@ -1137,7 +1137,10 @@ class SpotifyProvider(SpotifyFeedMixin, Provider):
         if resume is None:
             resume = self._add_resume = {}
         key = (playlist_id, hash(tuple(clean)))
-        start = min(resume.get(key, 0), len(clean))
+        had, at = resume.get(key, (0, 0.0))
+        if time.monotonic() - at > 600:
+            had = 0                     # not a retry any more: the playlist may have changed
+        start = min(had, len(clean))
         done = start
         self.last_add_progress = (done, len(clean))
         try:
@@ -1155,7 +1158,7 @@ class SpotifyProvider(SpotifyFeedMixin, Provider):
             if done:
                 if len(resume) >= 16 and key not in resume:
                     resume.pop(next(iter(resume)))
-                resume[key] = done
+                resume[key] = (done, time.monotonic())
             return False
 
     playlist_entry_track = staticmethod(spotify_fmt.playlist_entry_track)
