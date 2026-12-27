@@ -191,8 +191,19 @@ class LocalLibraryMixin:
         pl = self.library.playlist(self._pid(pid))
         if pl is None:
             return None
-        return [{"added_at": t.get("added_at") or "", "item": self._flag(t), "track": self._flag(t)}
-                for t in pl.get("tracks") or []]
+        return [self._playlist_entry(t) for t in pl.get("tracks") or []]
+
+    def local_playlist_page(self, pid: str, limit, offset) -> Optional[dict]:
+        """A page of a local playlist with only ITS songs flagged (see _flagged_page)."""
+        pl = self.library.playlist(self._pid(pid))
+        if pl is None:
+            return None
+        page = make_page(pl.get("tracks") or [], offset=offset, limit=limit)
+        page["items"] = [self._playlist_entry(t) for t in page["items"]]
+        return page
+
+    def _playlist_entry(self, t: dict) -> dict:
+        return {"added_at": t.get("added_at") or "", "item": self._flag(t), "track": self._flag(t)}
 
     def create_playlist(self, name: str, public: bool = True, collaborative: bool = False,
                         description: str = ""):

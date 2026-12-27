@@ -489,7 +489,8 @@ class LocalFilesProvider(LocalLibraryMixin, MpvBackedProvider):
         return self._local_playlist_dict(pl)
 
     def playlist_items(self, playlist_id, limit=100, offset=0, fields=None) -> dict:
-        return make_page(self.local_playlist_entries(playlist_id) or [], offset=offset, limit=limit)
+        page = self.local_playlist_page(playlist_id, limit, offset)
+        return page if page is not None else make_page([], offset=offset, limit=limit)
 
     def _flag(self, item: dict) -> dict:
         # The library keeps a minimal copy of each track; show the indexed one
