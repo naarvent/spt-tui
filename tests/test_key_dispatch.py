@@ -255,8 +255,9 @@ def test_form_inputs():
     log, stopped = press(h, "up")
     check("a Settings input outside the form swallows Up", log == [] and stopped, log)
     for key in ("enter", "left", "right"):
-        h = Host(); a, = form(h, "a"); h.focused = a; a.parent_id = "right"; h._right_view = ("settings",)
+        h = Host(); a, = form(h, "a"); h.focused = a; h._right_view = ("settings",)
         h.level = h.LVL_SECTION_CONTENT
+        h.right_panel.children = [Node(h, "first")]      # the panel rule must not get there
         log, stopped = press(h, key)
         expect = ["focus_right_view"] if key == "right" else []
         check(f"{key} in a Settings input goes no further", log == expect and not stopped, (log, stopped))
@@ -303,6 +304,33 @@ def test_between_panels():
     check("Right from anywhere else focuses the panel", log == ["focus:first"], log)
 
 
+def test_overlaps():
+    """Contexts where two handlers would both take the key: the earlier one wins."""
+    h = Host(); h.view_arrow_takes = True; h.level = h.LVL_VIEW; h._right_view = ("stats",)
+    log, _ = press(h, "right")
+    check("the open view takes Right before the view-level rule", log == ["view_arrow:right", "prevent"], log)
+
+    h = Host(); h.view_arrow_takes = True; h._help_focused = True; h._right_view = ("stats",)
+    h.right_view_takes_focus = True
+    log, _ = press(h, "right")
+    check("...and before the way back from Help", log == ["view_arrow:right", "prevent"], log)
+
+    h = Host(); h._help_focused = True; h._right_view = ("stats",); h.right_view_takes_focus = True
+    h.level = 3; h.focused = Node(h, "x", h.left_col); h.right_panel.children = [Node(h, "first")]
+    log, _ = press(h, "right")
+    check("Right from Help wins over the panel rule", log == ["focus_right_view", "highlight"], log)
+
+    h = Host(); a, = form(h, "a"); h.focused = a; h._right_view = ("settings",)
+    log, _ = press(h, "tab")
+    check("Tab wins over the Settings input rule", log == ["prevent", "cycle:1"], log)
+
+    h = Host(); h.focused = field(h, Input)
+    h.focused._id = "right"; h.level = h.LVL_VIEW
+    log, stopped = press(h, "left")
+    check("Left in a panel Input (not Settings) leaves before the Input guard",
+          log == ["focus:left_col"] and stopped, log)
+
+
 def test_enter_escape_sections():
     h = Host(); h.focused = Node(h, "x")
     log, stopped = press(h, "enter")
@@ -323,7 +351,7 @@ def test_enter_escape_sections():
 async def main():
     async with App().run_test():                   # widgets need an app to exist
         for t in (test_modal_and_search_capture, test_tab, test_arrows_in_views, test_right_and_help,
-                  test_form_inputs, test_between_panels, test_enter_escape_sections):
+                  test_form_inputs, test_between_panels, test_overlaps, test_enter_escape_sections):
             t()
 
 
