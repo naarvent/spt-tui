@@ -5,6 +5,8 @@ from __future__ import annotations
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 from ..config import logger
 from ..i18n import t as _t
+from textual.css.query import QueryError
+from textual.app import ScreenStackError
 
 
 class SearchFeedbackMixin:
@@ -17,7 +19,7 @@ class SearchFeedbackMixin:
     def _search_subtitle(self, text: str) -> None:
         try:
             self.query_one("#search_wrap").border_subtitle = text
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_search_subtitle: ignored exception", exc_info=True)
 
     def _start_search_spinner(self, token: int, raw: str) -> None:
@@ -60,7 +62,7 @@ class SearchFeedbackMixin:
         try:
             w = self.query_one("#search_wrap")
             w.remove_class("-done")
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_abandon_search_spinner: ignored exception", exc_info=True)
         try:
             focused = self.focused
@@ -103,7 +105,7 @@ class SearchFeedbackMixin:
         try:
             w = self.query_one("#search_wrap")
             w.remove_class("-searching")
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_stop_search_spinner: ignored exception", exc_info=True)
 
     def _finish_search_spinner(self, ok: bool = True) -> None:
@@ -118,7 +120,7 @@ class SearchFeedbackMixin:
 
         def _clear():
             try: self.query_one("#search_wrap").remove_class("-done")
-            except Exception: logger.debug("_clear: ignored exception", exc_info=True)
+            except (QueryError, ScreenStackError): logger.debug("_clear: ignored exception", exc_info=True)
             # This timer can fire while the app is shutting down (a test that
             # ends <1.2 s after a search): App.focused then raises
             # ScreenStackError, which getattr's default does not catch.
@@ -145,7 +147,7 @@ class SearchFeedbackMixin:
                 w.add_class("-search-pulse")
             else:
                 w.remove_class("-search-pulse")
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_apply_search_pulse: ignored exception", exc_info=True)
 
     def _start_search_pulse(self):

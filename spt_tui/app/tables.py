@@ -847,7 +847,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 rk = getattr(rk, "value", rk)
                 try:
                     return int(rk)
-                except Exception:
+                except (TypeError, ValueError):
                     logger.debug("resolve_index: ignored exception", exc_info=True)
                 try:
                     for k in (getattr(table, 'row_to_uri', {}) or {}):

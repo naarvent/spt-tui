@@ -8,7 +8,7 @@ import time
 import threading
 from typing import Dict, List, Optional, Tuple
 
-from textual.app import ComposeResult
+from textual.app import ComposeResult, ScreenStackError
 from textual.containers import Container, Vertical
 from textual.widgets import Header, Footer, Input, Static, ListView, ListItem, Label, DataTable
 from .tour import offer_tour_once
@@ -37,6 +37,7 @@ from .prompt_input import PromptInputMixin, YES_ANSWERS  # noqa: F401  (YES_ANSW
 from .help_keys import HelpKeysMixin
 from .welcome import WelcomeMixin
 from .device_select import DeviceSelectMixin
+from textual.css.query import QueryError
 
 
 # The sign-in screen's button that opens the provider list instead of signing in.
@@ -585,7 +586,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
 
         try:
             left_col = self.query_one("#left_col"); left_col.can_focus = True
-        except Exception: logger.debug("on_mount: ignored exception", exc_info=True)
+        except (QueryError, ScreenStackError): logger.debug("on_mount: ignored exception", exc_info=True)
 
         try:
             if not self.spotify.has_cached_token():

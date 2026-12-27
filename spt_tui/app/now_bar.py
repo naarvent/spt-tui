@@ -17,6 +17,8 @@ from ..constants import USE_ASCII
 from ..providers.spotify_fmt import SpotifyFmt
 from ..i18n import t as _t
 from ..ui.widgets import update_if_changed
+from textual.css.query import QueryError
+from textual.app import ScreenStackError
 
 
 def _np_update(widget, text: str) -> None:
@@ -211,7 +213,7 @@ class NowBarMixin:
             w = int(getattr(cs, "width", 0) or 0) if cs is not None else 0
             if w > 0:
                 return w
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_np_line_width: ignored exception", exc_info=True)
         if bar_right_len > 0:
             return int(bar_right_len)
@@ -273,7 +275,7 @@ class NowBarMixin:
             else:
                 w = int(getattr(bar.size, "width", 0) or 0)
             if w > 0: return max(1, w)
-        except Exception: logger.debug("_np_full_bar_width: ignored exception", exc_info=True)
+        except (QueryError, ScreenStackError): logger.debug("_np_full_bar_width: ignored exception", exc_info=True)
         try:
             scr_w = int(getattr(self.size, "width", 100) or 100)
         except Exception:
@@ -426,7 +428,7 @@ class NowBarMixin:
                             wrap = self.query_one("#now_wrap")
                             if is_playing and dur_ms > 0: wrap.add_class("-playing")
                             else: wrap.remove_class("-playing")
-                        except Exception: logger.debug("paint: ignored exception", exc_info=True)
+                        except (QueryError, ScreenStackError): logger.debug("paint: ignored exception", exc_info=True)
                     except Exception:
                         logger.exception("The bottom bar could not be painted (Now Playing)")
 

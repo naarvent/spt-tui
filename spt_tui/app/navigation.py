@@ -6,7 +6,7 @@ import threading
 import time
 
 from textual.widgets import Input, Static, ListView, ListItem, DataTable
-from textual.css.query import NoMatches
+from textual.css.query import NoMatches, QueryError
 
 try:
     import requests
@@ -23,6 +23,7 @@ from ..i18n import t as _t
 from .key_dispatch import KeyDispatchMixin
 from .search_feedback import SearchFeedbackMixin
 from .track_edit import TrackEditMixin
+from textual.app import ScreenStackError
 
 
 class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
@@ -98,7 +99,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
         self._help_focused = False
         try:
             self.query_one("#help_wrap").remove_class("-active")
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_focus_section_by_idx: ignored exception", exc_info=True)
         for sec_id in ("search", "lib", "pl"):
             sec = getattr(self, f"section_{sec_id}", None)
@@ -121,7 +122,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             hw = self.query_one("#help_wrap")
             if which == "help": hw.add_class("-active")
             else: hw.remove_class("-active")
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_update_section_highlight: ignored exception", exc_info=True)
 
     def _in_right_panel(self, widget) -> bool:
@@ -735,7 +736,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             self._help_focused = False
             try:
                 self.query_one("#help_wrap").remove_class("-active")
-            except Exception:
+            except (QueryError, ScreenStackError):
                 logger.debug("action_open: ignored exception", exc_info=True)
             self.action_help(); return
         if self.level == self.LVL_SECTIONS:

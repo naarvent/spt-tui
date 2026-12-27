@@ -23,7 +23,7 @@ from typing import Callable, Optional
 from urllib.parse import urlparse
 
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
-from textual.app import ComposeResult
+from textual.app import ComposeResult, ScreenStackError
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Static
@@ -35,6 +35,7 @@ from ..i18n import LANGUAGES, language, set_language, t
 from ..i18n import t as _t
 from .card_nav import CardNav
 from .card_style import CARD_CLASS, FitButtons, card_css, hide_empty_lines, set_line
+from textual.css.query import QueryError
 
 DASHBOARD_URL = "https://developer.spotify.com/dashboard"
 DEFAULT_REDIRECT = "http://127.0.0.1:9999/callback"
@@ -316,13 +317,13 @@ class SpotifySetupScreen(FitButtons, CardNav, ModalScreen):
             if msg and detail:
                 msg += "\n[dim]" + rich_escape(detail) + "[/dim]"
             set_line(self.query_one("#setup_error", Static), msg)
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_set_error: ignored exception", exc_info=True)
 
     def _set_status(self, text: str) -> None:
         try:
             set_line(self.query_one("#setup_status", Static), t(text) if text else "")
-        except Exception:
+        except (QueryError, ScreenStackError):
             logger.debug("_set_status: ignored exception", exc_info=True)
 
     def _submit_credentials(self) -> None:
@@ -585,7 +586,7 @@ class SpotifySetupScreen(FitButtons, CardNav, ModalScreen):
         if not ok:
             try:
                 self.query_one("#setup_url", Static).display = True
-            except Exception:
+            except (QueryError, ScreenStackError):
                 logger.debug("action_open_link: ignored exception", exc_info=True)
             why = str(getattr(self.app, "_last_open_error", "") or "")
             self._set_error("Could not open the browser: copy the address shown above."
