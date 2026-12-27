@@ -83,7 +83,7 @@ def safe_name(name: str) -> str:
     return s
 
 
-def _export_base(directory: str, name: str, provider_name: str) -> str:
+def _export_base(directory: str, name: str, provider_name: str, playlist_id: str = "") -> str:
     """Path (without extension) for this playlist. A file left there by the
     same playlist (same name and provider) is overwritten; one from another
     playlist whose name cleans to the same text ("A/B" and "A:B", or the same
@@ -96,7 +96,8 @@ def _export_base(directory: str, name: str, provider_name: str) -> str:
         try:
             with open(base + ".json", encoding="utf-8") as f:
                 old = json.load(f)
-            if old.get("name") == name and old.get("provider") == provider_name:
+            if (old.get("name") == name and old.get("provider") == provider_name
+                    and (not playlist_id or old.get("id", playlist_id) == playlist_id)):
                 return base
         except (OSError, ValueError, AttributeError):
             pass
@@ -132,14 +133,15 @@ def m3u_text(name: str, tracks: List[dict]) -> str:
 
 
 def export_playlist(name: str, tracks: List[dict], provider_name: str, *,
-                    directory: Optional[str] = None) -> Dict[str, str]:
+                    directory: Optional[str] = None, playlist_id: str = "") -> Dict[str, str]:
     """Write ``<name>.json`` and ``<name>.m3u8``. Returns ``{"json": path, "m3u": path}``."""
     directory = directory or export_dir()
     os.makedirs(directory, exist_ok=True)
     described = [d for d in (describe(t, provider_name) for t in tracks) if d]
-    base = _export_base(directory, name, provider_name)
+    base = _export_base(directory, name, provider_name, playlist_id)
     atomic_write_json(base + ".json", {"format": FORMAT_ID, "version": 1, "app": __version__,
                                        "name": name, "provider": provider_name,
+                                       **({"id": playlist_id} if playlist_id else {}),
                                        "tracks": described}, indent=2)
     tmp = base + ".m3u8.tmp"
     # surrogateescape: a file name that is not UTF-8 goes out with its own bytes.

@@ -24,6 +24,9 @@ class Fake:
         rows = self.lists[pid][offset:offset + limit]
         return {"items": [{"item": {"uri": u}} for u in rows], "next": offset + limit < len(self.lists[pid])}
 
+    def user_playlists(self, limit=50, offset=0):
+        return {"items": [{"id": k} for k in self.lists], "next": None}
+
     def create_playlist(self, name, public=True, collaborative=False):
         self.created.append((name, public, collaborative))
         self.lists["copy"] = []
@@ -60,6 +63,13 @@ try:
     check("never a second copy", False)
 except RuntimeError:
     check("never a second copy", True)
+
+del p.lists["copy"]
+try:
+    pc.sync(p, "src")
+    check("a deleted copy drops the link", False)
+except RuntimeError:
+    check("a deleted copy drops the link", pc.source_of("src") is None)
 
 print(f"{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

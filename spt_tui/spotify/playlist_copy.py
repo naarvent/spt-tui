@@ -11,10 +11,12 @@ import base64
 import io
 import json
 import os
+import threading
 from typing import Dict, List, Optional
 
 from .. import config
 from ..config import logger
+from ..i18n import t as _t
 from ..library.local_library import atomic_write_json
 
 LINKS_FILE = "playlist_links.json"
@@ -32,8 +34,13 @@ def links() -> Dict[str, dict]:
     try:
         with open(_path(), encoding="utf-8") as fh:
             data = json.load(fh)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
+    except ValueError:
+        logger.warning("playlist copies: the links file is damaged; kept as .bad")
+        os.replace(_path(), _path() + ".bad")
+        return {}
+    # Any other OSError goes up: an empty answer would be saved over the links.
     return {k: v for k, v in data.items() if isinstance(v, dict) and v.get("copy")} \
         if isinstance(data, dict) else {}
 
@@ -105,13 +112,16 @@ def _copy_cover(provider, source: dict, copy_id: str, get=None) -> bool:
         return False
 
 
-def copy(provider, source_id: str, *, get=None) -> dict:
+def _copy(provider, source_id: str, *, get=None) -> dict:
     """Make the private copy. Returns ``{"id", "name", "count", "cover"}``; RuntimeError if it fails.
     A source already copied is synced instead (never a second copy)."""
     if source_id in links():
         raise RuntimeError("already copied")
     source = provider.playlist(source_id) or {}
     uris = _uris(provider, source_id)
+    total = ((source.get("items") or source.get("tracks") or {}).get("total")) or 0
+    if total and not uris:
+        raise RuntimeError(_t("Spotify does not let apps read this playlist's songs."))
     name = source.get("name") or "Playlist"
     new = provider.create_playlist(name, public=False, collaborative=False)
     if not new or not new.get("id"):
@@ -128,12 +138,16 @@ def copy(provider, source_id: str, *, get=None) -> dict:
             "cover": _copy_cover(provider, source, new["id"], get=get)}
 
 
-def sync(provider, source_id: str) -> int:
+def _sync(provider, source_id: str) -> int:
     """Add to the copy what is new in the source since the last time. Returns how many."""
     data = links()
     link = data.get(source_id)
     if not link:
         return 0
+    if not _still_mine(provider, link["copy"]):
+        del data[source_id]                 # deleted in Spotify: the next C makes a new one
+        _save(data)
+        raise RuntimeError(_t("That copy no longer exists; press the key again to make a new one."))
     source = provider.playlist(source_id) or {}
     snapshot = source.get("snapshot_id") or ""
     if snapshot and snapshot == link.get("snapshot"):
@@ -146,6 +160,33 @@ def sync(provider, source_id: str) -> int:
     link.update(snapshot=snapshot, seen=sorted(have | set(uris)))
     _save(data)
     return len(new)
+
+
+def _still_mine(provider, copy_id: str) -> bool:
+    """Deleting a playlist in Spotify only unfollows it, so look for it in the user's list."""
+    offset = 0
+    while True:
+        page = provider.user_playlists(limit=50, offset=offset) or {}
+        items = page.get("items") or []
+        if any(p and p.get("id") == copy_id for p in items):
+            return True
+        offset += len(items)
+        if not items or not page.get("next"):
+            return False
+
+
+# One at a time: the sync at start and the key C share the links file.
+_LOCK = threading.RLock()
+
+
+def copy(provider, source_id: str, *, get=None) -> dict:
+    with _LOCK:
+        return _copy(provider, source_id, get=get)
+
+
+def sync(provider, source_id: str) -> int:
+    with _LOCK:
+        return _sync(provider, source_id)
 
 
 def sync_all(provider) -> int:

@@ -382,7 +382,7 @@ class PlaylistIOMixin:
                     return
                 name_ = self._io_name(prov, pid, name)
                 tracks = pio.fetch_playlist_tracks(prov, kind, pid)
-                res = pio.export_playlist(name_, tracks, getattr(prov, "name", ""))
+                res = pio.export_playlist(name_, tracks, getattr(prov, "name", ""), playlist_id=pid or "")
                 self._io_say(_t("[b]Exported {} tracks[/b] to {} (and .json)", res['count'], rich_escape(res['m3u'])),
                              seconds=10)
             except Exception as exc:

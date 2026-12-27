@@ -35,7 +35,8 @@ class PlaylistCareMixin:
                     return
                 if remove:
                     # A copy on disk first: the songs are removed and added back.
-                    saved = pio.export_playlist(name, pio.fetch_playlist_tracks(prov, "playlist", pid), prov.name)
+                    saved = pio.export_playlist(name, pio.fetch_playlist_tracks(prov, "playlist", pid), prov.name,
+                                                playlist_id=pid)
                     n = playlist_tools.remove_duplicates(prov, pid)
                     self._invalidate_playlist_cache(pid)
                     self._io_say(_t("[b]Removed {} repeats.[/b] Copy of how it was: {}", n,

@@ -95,7 +95,10 @@ def backup(args) -> int:
     """Your own playlists to .json + .m3u8 (restore them with Library > Import Playlists)."""
     from .library import playlist_io as pio
     from .providers import create_provider
-    provider, _notice = create_provider()
+    provider, notice = create_provider()
+    if notice:
+        print(notice, file=sys.stderr)      # fell back to another source: not the backup asked for
+        return 1
     spotify = getattr(provider, "name", "") == "spotify"
     if spotify and not provider.has_cached_token():
         print("sign in to Spotify in the app first", file=sys.stderr)
@@ -114,7 +117,7 @@ def backup(args) -> int:
                 continue
             try:
                 tracks = pio.fetch_playlist_tracks(provider, "playlist", p["id"])
-                res = pio.export_playlist(p.get("name") or "playlist", tracks, provider.name, directory=directory)
+                res = pio.export_playlist(p.get("name") or "playlist", tracks, provider.name, directory=directory, playlist_id=p["id"])
                 print(f"{res['count']:5d}  {res['m3u']}")
                 done += 1
             except Exception as exc:
@@ -128,6 +131,9 @@ def backup(args) -> int:
 
 def run_command(argv) -> int:
     command, rest = argv[0], list(argv[1:])
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")    # a redirected Windows console cannot encode every name
     try:
         if command == "now":
             return now("--waybar" in rest)

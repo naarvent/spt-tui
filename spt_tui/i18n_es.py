@@ -2863,6 +2863,10 @@ ES: Dict[str, str] = {
         'Escribe en Buscar. f marca como favorita, F la guarda en una playlist.',
     'P changes the music source. < opens Settings, ? shows every key, Ctrl+P finds any action.':
         'P cambia la fuente de música. < abre Ajustes, ? enseña todas las teclas, Ctrl+P busca cualquier acción.',
+    "Spotify does not let apps read this playlist's songs.":
+        'Spotify no deja que las apps lean las canciones de esta playlist.',
+    'That copy no longer exists; press the key again to make a new one.':
+        'Esa copia ya no existe; pulsa otra vez para hacer una nueva.',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":

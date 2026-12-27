@@ -227,7 +227,7 @@ def resolve_roles(accent: Optional[str], roles: Optional[dict] = None,
     a = normalize_color(accent or "") or DEFAULT_ACCENT
     if matugen and not normalize_color(str(roles.get("primary") or "")) and matugen.get("primary"):
         a = normalize_color(matugen["primary"]) or a      # the tints follow the wallpaper too
-    derived = _derive(a)
+    derived = {**_derive(a), **custom_colours()}     # an imported theme is the new "auto"
     base = {"primary": derived["primary"], "secondary": derived["secondary"], "highlight": derived["accent"],
             **ROLE_DEFAULTS}
     out = {}
