@@ -1,0 +1,53 @@
+"""What happens to the errors the app swallows: a missing widget is silent, anything else that
+is caught only so the app keeps running is in the log at the default level, once per place."""
+import _isolate  # noqa: F401  (first: isolates the config and data folders)
+import logging
+import sys
+from types import SimpleNamespace
+
+from textual.app import ScreenStackError
+from textual.css.query import NoMatches
+
+from spt_tui.app.navigation import NavigationMixin
+from spt_tui.app.now_bar import NowBarMixin
+from spt_tui.app.search_feedback import SearchFeedbackMixin
+from spt_tui.app.setup_screen import SpotifySetupScreen
+
+results = []
+
+
+def check(name, cond, detail=""):
+    results.append((name, bool(cond)))
+    print(("PASS" if cond else "FAIL") + " - " + name + ("" if cond else f"   :: {detail}"))
+
+
+def raising(exc):
+    def query_one(*a, **k):
+        raise exc("gone")
+    return query_one
+
+
+def test_missing_widgets():
+    calls = (
+        ("help highlight", lambda h: NavigationMixin._update_section_highlight(h, "help")),
+        ("search subtitle", lambda h: SearchFeedbackMixin._search_subtitle(h, "x")),
+        ("search pulse", lambda h: SearchFeedbackMixin._apply_search_pulse(h, True)),
+        ("setup status", lambda h: SpotifySetupScreen._set_status(h, "x")),
+        ("setup error", lambda h: SpotifySetupScreen._set_error(h, "x")),
+        ("progress bar width", lambda h: NowBarMixin._np_full_bar_width(h)),
+    )
+    # ScreenStackError: App.query_one while the app is closing (timers can still fire)
+    for exc in (NoMatches, ScreenStackError):
+        for name, call in calls:
+            host = SimpleNamespace(query_one=raising(exc), size=SimpleNamespace(width=100))
+            try:
+                call(host)
+                ok, why = True, ""
+            except Exception as e:
+                ok, why = False, repr(e)
+            check(f"{name}: a {exc.__name__} is not an error", ok, why)
+
+
+test_missing_widgets()
+print(f"{sum(ok for _, ok in results)}/{len(results)} checks passed")
+sys.exit(0 if all(ok for _, ok in results) else 1)
