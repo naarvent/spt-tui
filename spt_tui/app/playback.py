@@ -17,6 +17,7 @@ except Exception:
 from .. import config
 from ..config import logger, warn_ignored
 from ..i18n import t as _t
+from ..playback.sync import PlaybackSync
 from .now_bar import NowBarMixin
 from .favorites import FavoritesMixin
 
@@ -38,11 +39,41 @@ class _PollDown(Exception):
     """Internal: the playback poll failed, skip the follow-up requests."""
 
 
+class _SyncField:
+    """An attribute of the app that lives in its PlaybackSync."""
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def __get__(self, app, owner=None):
+        return self if app is None else getattr(app._sync, self.name)
+
+    def __set__(self, app, value):
+        setattr(app._sync, self.name, value)
+
+
 class PlaybackMixin(FavoritesMixin, NowBarMixin):
     # Last track shown in the Now Playing bar; read before any playback has been
     # seen (e.g. while every request fails), so it needs a default.
     _bar_last_track = None
     _bar_track_is_recent = False     # the bar shows the last played song, nothing is loaded
+
+    @property
+    def _sync(self) -> PlaybackSync:
+        """State of the playback poll (playback/sync.py)."""
+        state = self.__dict__.get("_sync_state")
+        if state is None:
+            state = self.__dict__.setdefault("_sync_state", PlaybackSync())
+        return state
+
+    _sync_last_mono = _SyncField("last_mono")
+    _sync_last_prov = _SyncField("last_prov")
+    _sync_worker_lock = _SyncField("lock")
+    _sync_skip_until = _SyncField("skip_until")
+    _sync_offline = _SyncField("offline")
+    _pb_last_seen = _SyncField("last_seen")
+    _pb_uncertain = _SyncField("uncertain")
+    _pb_empty_since = _SyncField("empty_since")
 
     def _cached_pos_ms(self) -> int:
         """Estimated playback position from cached state + wall clock — no
@@ -77,7 +108,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
             # (which may also include track()/episode() metadata look-ups).
             t0 = _mono()
             pb = prov.get_playback() or {}
-            self._pb_sample_wall_ms = (t0 + _mono()) * 500.0
+            self._sync.sample_wall_ms = (t0 + _mono()) * 500.0
             item = pb.get("item") or pb.get("track") or pb.get("episode") or None
             ctype = (pb.get("currently_playing_type") or "").lower()
 
@@ -165,33 +196,18 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                 if mine():
                     self._bar_last_track = item
                     self._bar_track_is_recent = False
-                    self._pb_last_seen = (id(prov), item, progress_ms, duration_ms)
-                    self._pb_uncertain = False
-                    self._pb_empty_since = None
+                    self._sync.answered(prov, item, progress_ms, duration_ms)
                 return item, progress_ms, duration_ms, is_playing
             # An empty answer after a real one (Spotify drops a paused, idle
             # device now and then, and a rate-limited poll looks the same):
             # keep that track where it was. Falling back to "recently played"
             # here made the bar flip between the paused song and the last
             # FINISHED one on every other poll.
-            seen = getattr(self, "_pb_last_seen", None)
-            if seen and seen[0] == id(prov):
-                _, s_item, s_pos, s_dur = seen
-                # This answer says nothing for sure (a failed / rate-limited poll looks
-                # the same): flagged so auto-radio and the like do not act on it.
-                self._pb_uncertain = True
-                now = _mono()
-                if getattr(self, "_pb_empty_since", None) is None:
-                    self._pb_empty_since = now
-                was_playing = bool(getattr(self, "_now_internal_is_playing", False))
-                pos = self._cached_pos_ms()
-                if s_dur:
-                    pos = min(pos, s_dur)
-                if was_playing and now - self._pb_empty_since < self.PB_EMPTY_GRACE_S:
-                    # Music was playing: keep it playing where it should be by now (showing
-                    # "paused" a few seconds back also slowed the polling to the idle rate).
-                    return s_item, pos, s_dur, True
-                return s_item, pos if was_playing else s_pos, s_dur, False
+            kept = self._sync.empty_answer(
+                prov, now=_mono(), was_playing=bool(getattr(self, "_now_internal_is_playing", False)),
+                position=self._cached_pos_ms, grace=self.PB_EMPTY_GRACE_S)
+            if kept is not None:
+                return kept
             try:
                 # The poll itself just failed (network down): asking for the
                 # history would only fail too. Fall through to the last track.
@@ -228,8 +244,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                         self._bar_last_track = last_track
                         # From the history, not loaded: F saves the highlighted row first (F3C-3).
                         self._bar_track_is_recent = True
-                        # Asked once: later empty polls reuse it (no history call every 1.5 s).
-                        self._pb_last_seen = (id(prov), last_track, 0, dur)
+                        self._sync.from_history(prov, last_track, dur)
                         return last_track, 0, dur, False
             except _PollDown:
                 pass
@@ -270,48 +285,12 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         return float(max(lo, min(hi, v)))
 
     def _sync_due(self) -> bool:
-        prov = getattr(self, "spotify", None)
-        left = getattr(prov, "rate_limit_left", None)
-        if not callable(left):
-            return True                       # not a remote provider
-        try:
-            if float(left()) > 0:
-                return False                  # rate-limited: leave Spotify alone
-        except Exception:
-            logger.debug("_sync_due: rate_limit_left failed", exc_info=True)
-        now = _mono()
-        last = float(getattr(self, "_sync_last_mono", 0.0) or 0.0)
-        if not last or getattr(self, "_sync_last_prov", None) is not prov:
-            return True
-        try:
-            changed = getattr(prov, "state_changed_at", None)
-            if callable(changed) and float(changed()) > last and now - float(changed()) >= 0.3:
-                self._idle_since = None
-                return True                   # we just played / skipped / seeked: look again
-        except Exception:
-            logger.debug("_sync_due: state_changed_at failed", exc_info=True)
-        playing = bool(getattr(self, "_now_internal_is_playing", False))
-        if playing:
-            dur = int(getattr(self, "_now_internal_dur_ms", 0) or 0)
-            try:
-                if dur and self._cached_pos_ms() >= dur - 800 and now - last >= 1.0:
-                    return True               # the song is ending: find the next one
-                waiting = getattr(prov, "feed_waiting", None)
-                if (dur and now - last >= 5.0 and callable(waiting) and waiting()
-                        and self._cached_pos_ms() >= dur - 20000):
-                    return True               # its next song has to be queued before it ends
-            except Exception:
-                logger.debug("_sync_due: position failed", exc_info=True)
-        interval = self._poll_interval(playing)
-        if playing:
-            self._idle_since = None
-        else:
-            since = getattr(self, "_idle_since", None)
-            if since is None:
-                self._idle_since = now
-            elif now - since >= self.SYNC_LONG_IDLE_AFTER:
-                interval = max(interval, self.SYNC_LONG_IDLE)     # left open and forgotten
-        return now - last >= interval
+        return self._sync.due(
+            getattr(self, "spotify", None), now=_mono(),
+            playing=bool(getattr(self, "_now_internal_is_playing", False)),
+            dur_ms=int(getattr(self, "_now_internal_dur_ms", 0) or 0),
+            position=lambda: self._cached_pos_ms(), interval=lambda playing: self._poll_interval(playing),
+            long_idle_after=self.SYNC_LONG_IDLE_AFTER, long_idle=self.SYNC_LONG_IDLE)
 
     def _sync_playback(self, force: bool = False) -> None:
         # Runs off a 1.5s timer (main thread); do the network fetch on a worker
@@ -326,30 +305,27 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         if getattr(self, "_switching_provider", False):
             return
         # Backoff while the provider cannot be reached (see _sync_backoff).
-        if _mono() < float(getattr(self, "_sync_skip_until", 0.0) or 0.0):
+        sync = self._sync
+        if sync.waiting(_mono()):
             return
         if not force and not self._sync_due():
             return
-        lock = getattr(self, "_sync_worker_lock", None)
+        lock = sync.lock
         if lock is None:
             # The timer (UI thread) and a playback worker's resync can both be
             # first: one lock for both, or two polls ran at once (D-19).
             with self._LATEST_LOCK:
-                lock = self.__dict__.get("_sync_worker_lock")
+                lock = sync.lock
                 if lock is None:
-                    lock = self._sync_worker_lock = threading.Lock()
+                    lock = sync.lock = threading.Lock()
         if not lock.acquire(blocking=False):
             return  # a sync worker is already running; skip this tick
-        self._sync_last_mono = _mono()
-        self._sync_last_prov = getattr(self, "spotify", None)
-
-        self._sync_seq = int(getattr(self, "_sync_seq", 0)) + 1
-        my_seq = self._sync_seq
+        my_seq = sync.sent(getattr(self, "spotify", None), _mono())
 
         def worker():
             try:
                 started = _mono()
-                self._pb_sample_wall_ms = None
+                sync.sample_wall_ms = None
                 prov = self.spotify
                 try:
                     item, pos_ms, dur_ms, is_playing = self._get_current_or_last_track()
@@ -373,12 +349,12 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                     except Exception:
                         logger.exception("play window tick failed")
                 # Drop stale results: a newer sync has superseded this one.
-                if my_seq != getattr(self, "_sync_seq", my_seq):
+                if sync.superseded(my_seq):
                     return
                 # A seek / play-pause / skip issued while this fetch was in
                 # flight: the answer predates it and would drag the position
                 # (and the lyrics) back until the next tick. Keep the local state.
-                if float(getattr(self, "_now_local_edit_mono", 0.0) or 0.0) >= started:
+                if sync.edited_since(started):
                     return
                 try:
                     # Before the new answer replaces it: for "the queue has ended" (radio.py).
@@ -399,7 +375,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                         observe(prev_state, item, int(pos_ms or 0), int(dur_ms or 0), bool(is_playing))
                     except Exception:
                         logger.exception("auto radio check failed")
-                sample = getattr(self, "_pb_sample_wall_ms", None)
+                sample = sync.sample_wall_ms
                 self._now_internal_last_wall_ms = sample if sample is not None else _mono() * 1000.0
                 if item:
                     self._bar_last_track = item
@@ -407,7 +383,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
 
                 def apply():
                     # Re-check under the same sequence before touching widgets.
-                    if my_seq != getattr(self, "_sync_seq", my_seq):
+                    if sync.superseded(my_seq):
                         return
                     if track_changed:
                         try:
@@ -442,17 +418,10 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         """Space the playback polls out while the provider is unreachable and say
         so once on the status line (and once more when it comes back)."""
         fails = int(getattr(prov, "net_fails", 0) or 0)
-        was_down = bool(getattr(self, "_sync_offline", False))
-        if fails <= 0:
-            self._sync_skip_until = 0.0
-            if was_down:
-                self._sync_offline = False
-                self._notify_from_thread(_t("Back online"))
-            return
-        delay = min(self.SYNC_BACKOFF_MAX, 1.5 * (2 ** min(fails, 6)))
-        self._sync_skip_until = _mono() + delay
-        if not was_down:
-            self._sync_offline = True
+        change = self._sync.back_off(fails, _mono(), self.SYNC_BACKOFF_MAX)
+        if change == "online":
+            self._notify_from_thread(_t("Back online"))
+        elif change == "offline":
             self._notify_from_thread(_t("No connection: retrying in the background"), warn=True)
 
     def _notify_from_thread(self, message: str, **kw) -> None:
@@ -489,7 +458,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         outcome isn't fully predictable locally, e.g. next/prev/seek).
 
         Those calls change the position, so a sync fetch started before the
-        call reached Spotify is discarded (see _now_local_edit_mono).
+        call reached Spotify is discarded (see PlaybackSync.local_edit_mono).
 
         The calls go out one at a time, in the order of the key presses: one
         thread per press let Space pressed twice send "pause" before "play"
@@ -497,7 +466,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         race each other inside the provider (D-14). None is dropped (three
         presses of next skip three songs)."""
         if resync_after is not None:
-            self._now_local_edit_mono = _mono()
+            self._sync.local_edit_mono = _mono()
         with self._LATEST_LOCK:
             fifo = self.__dict__.get("_pb_fifo")
             if fifo is None:
@@ -523,7 +492,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                     logger.exception("playback call failed")
                     self._playback_error(exc)
                 if after is not None:
-                    self._now_local_edit_mono = _mono()
+                    self._sync.local_edit_mono = _mono()
                     resync = max(resync or 0.0, float(after))
             if resync is not None:
                 try:
@@ -555,7 +524,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                 busy = self._latest_busy = set()
             pending[kind] = fn
             if resync_after is not None:
-                self._now_local_edit_mono = _mono()
+                self._sync.local_edit_mono = _mono()
             if hold_mode:
                 self._mode_hold_until = _mono() + self.MODE_HOLD_S
             if kind in busy:
@@ -576,7 +545,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                     self._playback_error(exc)
                 with lock:
                     if resync_after is not None:
-                        self._now_local_edit_mono = _mono()
+                        self._sync.local_edit_mono = _mono()
                     if hold_mode:
                         self._mode_hold_until = _mono() + self.MODE_HOLD_S
             if resync_after is not None:

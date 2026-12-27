@@ -535,9 +535,8 @@ class ProviderSwitchMixin:
             self._spq_editing = False
         # Invalidate in-flight playlist loads of the old provider.
         self._bump_playlists_gen()
-        self._sync_seq = int(getattr(self, "_sync_seq", 0)) + 1
+        self._sync.invalidate()
         self._bar_last_track = None
-        self._pb_last_seen = None
         self._now_internal_track_id = None
         self._now_internal_pos_ms = 0
         self._now_internal_dur_ms = 0
@@ -550,10 +549,7 @@ class ProviderSwitchMixin:
         # Poll / hold state of the old provider (D-6): a backoff of a provider
         # that was down kept the new one unpolled for up to 30 s, and its
         # "offline" flag made a spurious "Back online" appear.
-        self._sync_skip_until = 0.0
-        self._sync_offline = False
-        self._pb_empty_since = None
-        self._pb_uncertain = False
+        self._sync.forget_provider()
         self._mode_hold_until = 0.0
         self._volume_hold_until = 0.0
         for attr in ("_pending_container_add",

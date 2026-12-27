@@ -70,11 +70,14 @@ check("fresh data stays; undated data starts its 30 days", "src" in tracks["new"
 from types import SimpleNamespace
 
 from spt_tui.app import playback
+from spt_tui.playback.sync import PlaybackSync
 
 clock = [1000.0]
 playback._mono = lambda: clock[0]
 prov = SimpleNamespace(rate_limit_left=lambda: 0, state_changed_at=lambda: 0.0)
-host = SimpleNamespace(spotify=prov, _sync_last_mono=0.0, _sync_last_prov=prov, _now_internal_is_playing=False)
+state = PlaybackSync()
+state.last_prov = prov
+host = SimpleNamespace(spotify=prov, _sync=state, _now_internal_is_playing=False)
 for name in ("SYNC_REMOTE_PLAYING", "SYNC_REMOTE_IDLE", "POLL_PLAYING_RANGE", "POLL_IDLE_RANGE",
              "SYNC_LONG_IDLE_AFTER", "SYNC_LONG_IDLE"):
     setattr(host, name, getattr(playback.PlaybackMixin, name))
@@ -82,7 +85,7 @@ host._poll_interval = lambda playing: playback.PlaybackMixin._poll_interval(host
 
 
 def due(after):
-    host._sync_last_mono = clock[0] - after
+    state.last_mono = clock[0] - after
     return playback.PlaybackMixin._sync_due(host)
 
 
