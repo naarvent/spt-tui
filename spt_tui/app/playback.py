@@ -482,14 +482,6 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         except Exception:
             logger.debug("provider notice dropped")
 
-    def _ellipsis_middle(self, text: str, max_len: int) -> str:
-        s = str(text or "")
-        if len(s) <= max_len: return s
-        keep = max(1, max_len - 1)
-        left = keep // 2
-        right = keep - left
-        return s[:left] + "…" + s[-right:]
-
     def _run_playback_call(self, fn, *, resync_after: float = None):
         """Fire a mutating Spotify call on a background thread so the single
         keypress that triggered it never blocks the UI on a network round

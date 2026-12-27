@@ -739,13 +739,6 @@ class TrackMatcher:
             scored = near + scored[len(near):]
         return scored
 
-    @classmethod
-    def _best(cls, src: dict, cands: List[dict]):
-        ranked = cls._ranked(src, cands)
-        if not ranked:
-            return None, 0.0
-        return ranked[0][1], max(ranked[0][0], 0.0)
-
     @staticmethod
     def discarded_offers(src: dict, pool: List[dict]) -> List[tuple]:
         """``[(score, candidate)]`` of the candidates DURATION_DISCARD_MS threw

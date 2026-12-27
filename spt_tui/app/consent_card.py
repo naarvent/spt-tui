@@ -124,10 +124,3 @@ class ConsentMixin:
             self._consent_open = None
             logger.exception("consent: could not show the card for %s", key)
         return False
-
-    def _ask_consent_from_thread(self, key: str, then: Callable[[], None]) -> None:
-        """The same, from a worker thread (the card goes up on the UI thread)."""
-        try:
-            self.call_from_thread(self._with_consent, key, then)
-        except Exception:
-            logger.exception("consent: could not ask for %s from a worker", key)

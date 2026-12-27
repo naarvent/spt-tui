@@ -68,6 +68,22 @@ async def ui():
         app.action_sleep_timer()
         check("sleep timer starts at 15 min", app._sleep_timer is not None)
 
+def choose_player():
+    import os
+    os.environ.pop("SPT_LOCAL_PLAYER_KIND", None)     # the suites pin it; this checks the setting
+    """Settings > Local Spotify player: switching builds the other one and asks its notice."""
+    from types import SimpleNamespace
+    from spt_tui.app.updates_privacy import UpdatesPrivacyMixin
+    asked = []
+    host = SimpleNamespace(local_player=SimpleNamespace(kind="librespot", stop=lambda: None), spotify=None,
+                           _persist_local_cfg=lambda: True, _open_url_in_browser=None, _local_player_event=None,
+                           _with_consent=lambda key, then: asked.append(key), _setup_local_player=None)
+    UpdatesPrivacyMixin._choose_local_player(host, "soloist")
+    check("choosing Soloist swaps the player and asks its notice",
+          host.local_player.kind == "soloist" and asked == ["soloist"])
+
+
 asyncio.run(ui())
+choose_player()
 print(f"{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

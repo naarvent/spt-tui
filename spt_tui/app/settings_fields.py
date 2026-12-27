@@ -544,11 +544,6 @@ class SettingsFieldsMixin:
                            classes='settings-row'),
                 Static(rich_escape(t(help_text)), classes='settings-help')]
 
-    def _mount_provider_settings(self, right) -> None:
-        """Kept for callers that mount the provider block on its own."""
-        for w in self._provider_settings_widgets():
-            right.mount(w)
-
     def _appearance_settings_widgets(self) -> list:
         """Appearance: opaque (the spt-teal theme) or transparent (the terminal's own background shows
         through; only frames, text and the selection stay painted). Applies at once and is remembered."""

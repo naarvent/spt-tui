@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from textual.widgets import DataTable, Label
 
@@ -305,8 +305,3 @@ class ReorderMixin:
             table.move_cursor(row=j)
         except Exception:
             logger.debug("cursor not moved after a reorder", exc_info=True)
-
-    def _ordered_snapshot(self) -> Dict[str, object]:
-        """For tests and debugging: the saved orders."""
-        cfg = config.LOCAL_CFG if isinstance(config.LOCAL_CFG, dict) else {}
-        return {PLAYLIST_ORDER_KEY: cfg.get(PLAYLIST_ORDER_KEY), LIBRARY_ORDER_KEY: cfg.get(LIBRARY_ORDER_KEY)}

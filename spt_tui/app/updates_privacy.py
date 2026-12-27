@@ -219,7 +219,6 @@ class UpdatesPrivacyMixin:
         rows = []
         for gid, label in _PRIVACY_CHOICES:
             members = tuple("signin" if g == "spotify" else g for g in _groups_of(gid))
-            n = sum(inv.get(g, (0, 0))[0] for g in members)
             size = sum(inv.get(g, (0, 0))[1] for g in members)
             rows.append((gid, _t(label), config.format_size(size)))
         # The size first, right-aligned in its own column: the labels are long
@@ -523,6 +522,7 @@ class UpdatesPrivacyMixin:
 
     def _choose_local_player(self, kind: str) -> None:
         from ..playback.soloist import make_local_player
+        from ..privacy import consent
         old = getattr(self, "local_player", None)
         if old is not None and getattr(old, "kind", "librespot") == kind:
             return                          # already this one: do not cut what is playing

@@ -16,7 +16,7 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Input, Static
 
 from ..i18n import t as _t
-from .card_style import card_css, set_line
+from .card_style import card_css
 from .playlist_dialogs import CardScreen, _choice_label
 
 KEYS_NAVIDROME = "Enter or Space starts the highlighted action · ↑↓ rows · ←→ options · Esc close"
@@ -140,9 +140,3 @@ class NavidromeScreen(CardScreen):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
         self._start("link")
-
-    def show_error(self, text: str) -> None:
-        try:
-            set_line(self.query_one(".card-error", Static), ("▲ " + text) if text else "")
-        except Exception:
-            pass

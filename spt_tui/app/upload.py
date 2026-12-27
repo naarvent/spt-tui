@@ -104,9 +104,6 @@ class UploadMixin:
                 and getattr(caps, "can_download", False) is True
                 and callable(getattr(prov, "download_track_to", None)))
 
-    def _navidrome_can_import(self) -> bool:
-        return self._can_import_with(self._navidrome_provider("ytmusic")[0])
-
     def action_upload_navidrome(self) -> None:
         """`u`: the same card as Library > Send to Navidrome, on «Upload my downloads»."""
         self._open_navidrome(focus="downloads")

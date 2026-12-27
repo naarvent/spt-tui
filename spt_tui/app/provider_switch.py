@@ -29,7 +29,6 @@ from textual.widgets.option_list import Option
 from ..i18n import t as _t
 from .. import providers
 from ..config import logger
-from ..playback.local_player import LocalPlayer
 from ..playback.soloist import make_local_player
 
 

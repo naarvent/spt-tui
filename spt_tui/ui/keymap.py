@@ -360,11 +360,6 @@ class Keymap:
                 return kd.action
         return None
 
-    def textual_keymap(self) -> Dict[str, str]:
-        """``{binding id: keys}`` for ``App.set_keymap`` (every non-fixed action,
-        so removing an override restores the default)."""
-        return {kd.action: self.keys_for(kd.action) for kd in KEYS if not kd.fixed}
-
     # -- editing --------------------------------------------------------- #
     def set(self, action: str, keys) -> Optional[str]:
         """Bind ``action`` to ``keys``. Returns the reason it was refused, or None."""

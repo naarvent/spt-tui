@@ -770,6 +770,3 @@ class OfflineStore:
     def save(self) -> None:
         with self._lock:
             self._save()
-
-    def clear_partials(self) -> None:
-        shutil.rmtree(self.partial_dir, ignore_errors=True)

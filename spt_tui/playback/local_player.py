@@ -49,6 +49,8 @@ def _cfg_str(key: str, env: str, default):
 
 
 class LocalPlayer:
+    kind = "librespot"
+
     # librespot writes credentials.json into its --cache dir after a successful
     # login; its presence means we can start headless (no browser).
     CREDENTIALS_FILE = "credentials.json"

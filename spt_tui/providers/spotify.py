@@ -18,6 +18,9 @@ import time
 import threading
 from typing import Dict, List, Optional
 
+from ..system import light_spotipy
+
+light_spotipy.load()      # before the first import of spotipy
 import spotipy
 from spotipy.cache_handler import MemoryCacheHandler
 from spotipy.oauth2 import SpotifyOAuth, SpotifyPKCE, SpotifyClientCredentials

@@ -29,7 +29,7 @@ from ..config import logger
 from ..i18n import t
 from ..constants import LIBRARY_ITEMS, build_welcome
 from ..providers import create_provider, CAPABILITY_LABELS
-from ..playback.local_player import LOCAL_START_SENTINEL, LocalPlayer
+from ..playback.local_player import LOCAL_START_SENTINEL
 from ..playback.soloist import make_local_player
 from ..ui.widgets import ContentPanel
 from ..i18n import t as _t
