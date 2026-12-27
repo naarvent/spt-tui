@@ -48,9 +48,14 @@ _PATTERNS: Dict[str, Tuple[str, ...]] = {
                "local_index.json", "ytdlp_check.json", "update_check.json"),
     "history": ("history.jsonl", "history.jsonl.*", "session_*.json", "scrobble_queue*.json",
                 # Recently Played, and the migration's copy of the old library (it holds it too).
-                "recent_played_*.json*", "local_library_*.json.pre-recent.bak"),
-    "signin": (".cache_spotify_token", "librespot", "secrets.json"),
+                "recent_played_*.json*", "playlist_links.json", "local_library_*.json.pre-recent.bak"),
+    "signin": (".cache_spotify_token", "librespot", "secrets.json",
+               os.path.join("soloist", "data")),
 }
+
+
+# What «Disconnect Spotify» deletes besides caches and history: never other services' secrets.
+_PATTERNS["spotify"] = (".cache_spotify_token", "librespot", os.path.join("soloist", "data"), "playlist_links.json")
 
 
 def _log_paths() -> List[str]:
@@ -96,7 +101,7 @@ def clear(groups: Iterable[str], root: str = "") -> Tuple[int, List[str]]:
     removed, errors = 0, []
     groups = list(groups)
     for g in groups:
-        if g not in GROUPS:
+        if g not in GROUPS and g != "spotify":
             continue
         for p in paths(g, root):
             try:

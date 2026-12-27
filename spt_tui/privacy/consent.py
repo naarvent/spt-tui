@@ -29,6 +29,7 @@ LASTFM_RADIO = "lastfm_radio"
 YOUTUBE_TO_SERVER = "youtube_to_server"
 YOUTUBE_COOKIES = "youtube_cookies"
 EXPORTIFY = "exportify"
+SOLOIST = "soloist"
 SPOTIFY_TERMS = "spotify_terms"     # Developer Terms V.11 / V.12: end-user agreement and privacy policy
 
 _RESPONSIBLE = ("[b]You are responsible[/b] for using it and for following the service's terms and the law "
@@ -97,6 +98,16 @@ COMPONENTS: Dict[str, Dict[str, Any]] = {
                  "in with its own client, not your developer app."),
         "terms": ("Spotify's terms may not allow third-party players. Without it, spt-tui still controls "
                   "Spotify's own apps (phone, computer, speakers) through the official Web API."),
+    },
+    SOLOIST: {
+        "title": "Turn on Spotify Soloist?",
+        "name": "Spotify Soloist (Spotify's own player)",
+        "what": ("Soloist is Spotify's headless player. spt-tui does not include it: you get it from Spotify and use "
+                 "your own Soloist API key. The account that makes the key needs Premium, and each version stops "
+                 "working after 90 days."),
+        "terms": ("Using it means accepting Spotify's Terms and Conditions of Use. Do not share your key or the "
+                  "program."),
+        "accept": "I accept",
     },
     LASTFM_RADIO: {
         "title": "Use Last.fm for the Spotify radio?",

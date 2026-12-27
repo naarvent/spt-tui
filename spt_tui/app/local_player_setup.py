@@ -6,15 +6,21 @@ its notice first (consent_card.py), then this card. Two places lead here: the lo
 which is always there, and turning librespot on in Settings › Third-party tools."""
 from __future__ import annotations
 
+import os
 import threading
+import time
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal
-from textual.widgets import Button, Static
+from textual.widgets import Button, Input, Static
+
+from .. import config
 
 from ..config import logger
 from ..i18n import t as _t
+from ..playback import soloist
 from ..privacy import consent
+from ..spotify import exportify
 from ..system.platform_support import install_hint, is_windows
 from ..ui.keymap import esc as rich_escape
 from .playlist_dialogs import CardScreen
@@ -22,14 +28,21 @@ from .playlist_dialogs import CardScreen
 KEYS_SETUP = "Enter or Space press · ←→ move · Esc later"
 
 
+def consent_key(lp) -> str:
+    return consent.SOLOIST if getattr(lp, "kind", "") == "soloist" else consent.LIBRESPOT
+
+
 def player_state(lp) -> str:
     """What the local player still needs: "off" (notice not accepted), "missing" (no program), "signin"
     (never signed in) or "ready". A player that cannot tell is taken as ready: starting it says why not."""
-    if not consent.accepted(consent.LIBRESPOT):
+    soloist = getattr(lp, "kind", "") == "soloist"
+    if not consent.accepted(consent_key(lp)):
         return "off"
     installed = getattr(lp, "is_installed", None)
     if callable(installed) and not installed():
         return "missing"
+    if soloist and not (lp.has_key() or lp.is_authenticated()):
+        return "key"
     signed = getattr(lp, "is_authenticated", None)
     if callable(signed) and not signed():
         return "signin"
@@ -118,6 +131,169 @@ class LocalPlayerSetupScreen(CardScreen):
         self.dismiss({"lp_start": "start", "lp_off": "off"}.get(which or ""))
 
 
+class SoloistSetupScreen(CardScreen):
+    """Get Soloist (let the app fetch it, take it from the browser's Downloads, or point to it), give it
+    the API key, then start. Dismisses with "start", "off" or None (later)."""
+
+    DEFAULT_CSS = """
+    SoloistSetupScreen .card { width: 84; }
+    """
+    LOOK_EVERY_S = 1.5
+
+    def __init__(self, lp) -> None:
+        super().__init__()
+        self.lp = lp
+        self._since = None              # guided way: watching Downloads since this moment
+        self._fetching = False
+        self._left = (None, None)       # (program path, days it still works)
+
+    def compose(self) -> ComposeResult:
+        yield self._card(
+            _t("Set up Spotify Soloist"),
+            Static("", classes="card-text", id="so_program"),
+            Horizontal(Button(_t("Download it for me"), id="so_fetch", compact=True),
+                       Button(_t("Open the download page"), id="so_page", compact=True),
+                       classes="card-buttons"),
+            Input(placeholder=_t("Or the path of a soloist you installed yourself, then Enter"), id="so_path",
+                  compact=True),
+            Static(_t("[b]API key[/b]  Make one in the Spotify developer dashboard (Soloist API key), paste it "
+                      "and press Enter. Soloist keeps it; spt-tui does not."), classes="card-text"),
+            Input(placeholder=_t("API key"), password=True, id="so_key", compact=True),
+            Static("", classes="card-help", id="so_status"),
+            Horizontal(Button(_t("Start"), variant="primary", id="so_start", compact=True),
+                       Button(_t("Key page"), id="so_keypage", compact=True),
+                       Button(_t("Turn off"), id="so_off", compact=True),
+                       Button(_t("Later"), id="so_later", compact=True),
+                       classes="card-buttons"),
+            Static(_t(KEYS_SETUP), classes="card-keys"))
+
+    def on_mount(self) -> None:
+        self._paint()
+        self.set_interval(self.LOOK_EVERY_S, self._look)
+
+    def _say(self, text: str) -> None:
+        self.query_one("#so_status", Static).update(text)
+
+    def _paint(self) -> None:
+        path = self.lp.binary_path()
+        if path:
+            if self._left[0] != path:
+                self._left = (path, None)
+                self._ask_days(path)
+            left = self._left[1]
+            text = _t("[b]Program[/b]  ● found: {}", rich_escape(path))
+            if left is not None:
+                text += "\n" + (_t("This version has expired: get the new one.") if left < 0
+                                else _t("This version works for {} more days.", left))
+        else:
+            text = _t("[b]Program[/b]  ○ not installed yet. Spotify does not let apps include it.")
+        self.query_one("#so_program", Static).update(text)
+        ready = bool(path) and (self.lp.has_key() or self.lp.is_authenticated())
+        self.query_one("#so_start", Button).disabled = not ready
+        if self.lp.has_key():
+            self.query_one("#so_key", Input).placeholder = _t("Key saved (paste a new one to replace it)")
+
+    def _in_worker(self, fn, then) -> None:
+        """Run ``fn`` off the UI thread (it starts a program), then ``then(result)`` on it."""
+        def work() -> None:
+            result = fn()
+            try:
+                self.app.call_from_thread(lambda: then(result) if self.is_attached else None)
+            except Exception:
+                logger.debug("soloist card closed meanwhile", exc_info=True)
+        threading.Thread(target=work, daemon=True, name="spt-soloist-card").start()
+
+    def _ask_days(self, path) -> None:
+        def then(left) -> None:
+            self._left = (path, left)
+            self._paint()
+        self._in_worker(self.lp.days_left, then)
+
+    def _installed(self) -> None:
+        """A fresh build was installed: an older path written by hand no longer wins."""
+        if config.LOCAL_CFG.pop("soloist_path", None):
+            config.save_local_config(config.LOCAL_CFG)
+        self.lp._path_override = None
+        self._left = (None, None)
+
+    def _look(self) -> None:
+        if self._since is None:
+            return
+        folder = exportify.downloads_dir()
+        found = soloist.find_archive(folder, self._since) if folder else None
+        if found:
+            try:
+                soloist.install_archive(found, self.lp._cache_dir)
+            except (OSError, ValueError):
+                logger.debug("soloist: archive not ready yet", exc_info=True)
+                return                  # still downloading: look again
+            self._since = None
+            self._installed()
+            self._say(_t("Installed."))
+            self._paint()
+
+    def _fetch(self) -> None:
+        if self._fetching:
+            return
+        self._fetching = True
+        self._say(_t("Downloading from Spotify…"))
+
+        def work() -> None:
+            try:
+                soloist.download(self.lp._cache_dir)
+                self._installed()
+                message = _t("Installed.")
+            except Exception as exc:
+                logger.exception("soloist download failed")
+                message = _t("Download failed: {}", rich_escape(str(exc) or type(exc).__name__))
+            self.app.call_from_thread(done, message)
+
+        def done(message) -> None:
+            self._fetching = False
+            if self.is_attached:
+                self._say(message)
+                self._paint()
+        threading.Thread(target=work, daemon=True, name="spt-soloist-download").start()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        text = event.value.strip()
+        if not text:
+            return
+        if event.input.id == "so_path":
+            path = os.path.abspath(os.path.expanduser(text.strip("'\"")))
+            if not os.path.isfile(path):
+                self._say(_t("There is no file there."))
+                return
+            config.LOCAL_CFG["soloist_path"] = path
+            config.save_local_config(config.LOCAL_CFG)
+            self.lp._path_override = path
+        else:
+            event.input.value = ""
+
+            def saved(ok) -> None:
+                self._say(_t("Key saved.") if ok
+                          else _t("The key could not be saved: install Soloist first and check the key."))
+                self._paint()
+            self._in_worker(lambda: self.lp.save_key(text), saved)
+            return
+        self._paint()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        event.stop()
+        which = event.button.id
+        if which == "so_fetch":
+            self._fetch()
+        elif which == "so_page":
+            self._since = time.time() - 5
+            self.app._open_url_in_browser(soloist.DOWNLOAD_PAGE)
+            self._say(_t("Download the file for your computer: it is picked up from Downloads on its own."))
+        elif which == "so_keypage":
+            self.app._open_url_in_browser(soloist.KEY_PAGE)
+        else:
+            self.dismiss({"so_start": "start", "so_off": "off"}.get(which or ""))
+
+
 class LocalPlayerSetupMixin:
     """App side: the way from «I want this device» to it playing (part of DeviceSelectMixin)."""
 
@@ -132,10 +308,11 @@ class LocalPlayerSetupMixin:
                 self._start_chosen_local_player()
             else:
                 self._setup_local_player()
+        key = consent_key(lp)
         ask = getattr(self, "_with_consent", None)
         if callable(ask):
-            ask(consent.LIBRESPOT, go)
-        elif consent.accepted(consent.LIBRESPOT):
+            ask(key, go)
+        elif consent.accepted(key):
             go()
 
     def _start_chosen_local_player(self) -> None:
@@ -143,7 +320,7 @@ class LocalPlayerSetupMixin:
 
     def _setup_local_player(self) -> None:
         lp = getattr(self, "local_player", None)
-        if lp is None or isinstance(getattr(self, "screen", None), LocalPlayerSetupScreen):
+        if lp is None or isinstance(getattr(self, "screen", None), (LocalPlayerSetupScreen, SoloistSetupScreen)):
             return
 
         def answered(what) -> None:
@@ -153,21 +330,23 @@ class LocalPlayerSetupMixin:
                 self._notify(_t("[b]{}:[/b] starting…", rich_escape(lp.device_name)), sticky=True)
                 self._start_chosen_local_player()
             elif what == "off":
-                self._turn_off_librespot()
+                self._turn_off_librespot(consent_key(lp))
             refresh = getattr(self, "_refresh_devices_table", None)
             if callable(refresh):
                 refresh()
-        self.push_screen(LocalPlayerSetupScreen(lp), answered)
+        card = SoloistSetupScreen if getattr(lp, "kind", "") == "soloist" else LocalPlayerSetupScreen
+        self.push_screen(card(lp), answered)
 
-    def _turn_off_librespot(self) -> None:
+    def _turn_off_librespot(self, key: str = "") -> None:
         """Forget the acceptance and stop the program, wherever it was turned off from."""
-        consent.revoke(consent.LIBRESPOT)
-        if consent.accepted(consent.LIBRESPOT):
-            self._notify(_t("[b]{}[/b] is turned on by {} in the environment.", "librespot", consent.ENV), warn=True)
-            return
         lp = getattr(self, "local_player", None)
-        if lp is not None and callable(getattr(lp, "stop", None)):
+        key = key or consent_key(lp)
+        consent.revoke(key)
+        if consent.accepted(key):
+            self._notify(_t("[b]{}[/b] is turned on by {} in the environment.", key, consent.ENV), warn=True)
+            return
+        if lp is not None and consent_key(lp) == key and callable(getattr(lp, "stop", None)):
             # Waits for the process to end: never on the UI thread.
             threading.Thread(target=lp.stop, name="spt-librespot-stop", daemon=True).start()
-        self._notify(_t("[b]Turned off:[/b] {}. It will not be used until you turn it on again.", "librespot"))
+        self._notify(_t("[b]Turned off:[/b] {}. It will not be used until you turn it on again.", key))
         self._third_party_refresh()

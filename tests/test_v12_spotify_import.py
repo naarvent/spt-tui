@@ -122,7 +122,7 @@ lib = LocalLibrary("t", path=os.path.join(tempfile.mkdtemp(), "l.json"))
 prov = types.SimpleNamespace(name="ytmusic", library=lib)
 sp, mt = Sp([1, 2, 3]), Match()
 src = si.SpotifySource(sp)
-check("followed playlists of other people are left out", [p["id"] for p in src.playlists()] == ["P", "C", "N"] and src.not_own == 1)
+check("followed and collaborative playlists of other people are left out", [p["id"] for p in src.playlists()] == ["P", "N"] and src.not_own == 2)
 
 
 def run(sync=False, sel=None):

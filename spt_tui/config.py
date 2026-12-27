@@ -688,5 +688,6 @@ SCOPE = " ".join([
     "user-top-read",
     "user-library-read",
     "user-library-modify",
+    "ugc-image-upload",            # the cover of a copied playlist (spotify/playlist_copy.py)
 ])
 

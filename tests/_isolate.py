@@ -27,7 +27,8 @@ os.environ.setdefault("SPT_UPDATE_CHECK", "off")    # no GitHub request for a ne
 os.environ.setdefault("SPT_SETTINGS_FLOATING", "0")   # suites written for Settings in the panel (§4.15);
                                                      # test_paso4_settings_float.py turns it on
 os.environ.setdefault("SPT_LYRICS_EMBED", "off")    # no LRCLIB request per uploaded song (2026-11-26)
-os.environ.setdefault("SPT_CONSENT", "ytmusic,youtube_downloads,librespot,youtube_to_server,spotify_terms")      # third-party tools: as if accepted (consent.py)
+os.environ.setdefault("SPT_CONSENT", "ytmusic,youtube_downloads,librespot,youtube_to_server,spotify_terms")
+os.environ.setdefault("SPT_LOCAL_PLAYER_KIND", "librespot")     # the suites drive librespot; Soloist has its own      # third-party tools: as if accepted (consent.py)
 os.environ.setdefault("SPT_TUI_ASCII", "0")          # the same symbols on every system
 os.environ["SPT_LANG"] = "en"                       # the suites assert the English texts
 

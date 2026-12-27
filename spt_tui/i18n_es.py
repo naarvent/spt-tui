@@ -2705,6 +2705,108 @@ ES: Dict[str, str] = {
         'Abrir en Spotify funciona con la fuente Spotify.',
     '[b]Nothing to open:[/b] play a song, or highlight a row.':
         '[b]Nada que abrir:[/b] pon una canción o resalta una fila.',
+    'Turn on Spotify Soloist?':
+        '¿Activar Spotify Soloist?',
+    "Spotify Soloist (Spotify's own player)":
+        'Spotify Soloist (el reproductor de Spotify)',
+    "Soloist is Spotify's headless player. spt-tui does not include it: you get it from Spotify and use your own Soloist API key. The account that makes the key needs Premium, and each version stops working after 90 days.":
+        'Soloist es el reproductor sin interfaz de Spotify. spt-tui no lo incluye: lo obtienes de Spotify y usas tu propia clave de Soloist. La cuenta que crea la clave necesita Premium, y cada versión deja de funcionar a los 90 días.',
+    "Using it means accepting Spotify's Terms and Conditions of Use. Do not share your key or the program.":
+        'Usarlo implica aceptar las Condiciones de uso de Spotify. No compartas tu clave ni el programa.',
+    'Set up Spotify Soloist':
+        'Configurar Spotify Soloist',
+    'Download it for me':
+        'Descargarlo por mí',
+    'Open the download page':
+        'Abrir la página de descarga',
+    'Or the path of a soloist you installed yourself, then Enter':
+        'O la ruta de un soloist que hayas instalado tú, y Enter',
+    '[b]API key[/b]  Make one in the Spotify developer dashboard (Soloist API key), paste it and press Enter. Soloist keeps it; spt-tui does not.':
+        '[b]Clave[/b]  Créala en el panel de desarrolladores de Spotify (Soloist API key), pégala y pulsa Enter. La guarda Soloist; spt-tui no.',
+    'Start':
+        'Iniciar',
+    'Key page':
+        'Página de la clave',
+    '[b]Program[/b]  ● found: {}':
+        '[b]Programa[/b]  ● encontrado: {}',
+    'This version has expired: get the new one.':
+        'Esta versión ha caducado: consigue la nueva.',
+    'This version works for {} more days.':
+        'Esta versión funciona {} días más.',
+    '[b]Program[/b]  ○ not installed yet. Spotify does not let apps include it.':
+        '[b]Programa[/b]  ○ sin instalar. Spotify no deja que las apps lo incluyan.',
+    'Key saved (paste a new one to replace it)':
+        'Clave guardada (pega otra para cambiarla)',
+    'Installed.':
+        'Instalado.',
+    'Downloading from Spotify…':
+        'Descargando de Spotify…',
+    'Download failed: {}':
+        'La descarga falló: {}',
+    'There is no file there.':
+        'Ahí no hay ningún fichero.',
+    'Key saved.':
+        'Clave guardada.',
+    'The key could not be saved: install Soloist first and check the key.':
+        'No se pudo guardar la clave: instala Soloist primero y revísala.',
+    'Download the file for your computer: it is picked up from Downloads on its own.':
+        'Descarga el fichero para tu equipo: se recoge solo de Descargas.',
+    '[b]Once only:[/b] open Spotify on this computer or your phone (same network), open its devices and choose [b]{}[/b]. Waiting…':
+        '[b]Solo una vez:[/b] abre Spotify en este equipo o en el móvil (misma red), abre sus dispositivos y elige [b]{}[/b]. Esperando…',
+    'This Soloist version stops working in {} days: get the new one.':
+        'Esta versión de Soloist deja de funcionar en {} días: consigue la nueva.',
+    'This Soloist build has expired: install the new one (Devices › Soloist).':
+        'Esta versión de Soloist ha caducado: instala la nueva (Dispositivos).',
+    'Soloist stopped (code {}).':
+        'Soloist se ha parado (código {}).',
+    'Local Spotify player':
+        'Reproductor local de Spotify',
+    'Spotify Soloist (official, your own API key)':
+        'Spotify Soloist (oficial, con tu clave)',
+    'librespot (unofficial, open source)':
+        'librespot (no oficial, código abierto)',
+    'Copy / sync':
+        'Copiar / sync',
+    "Copy somebody else's playlist into a private one of yours, or bring a copy up to date":
+        'Copiar una playlist ajena a una privada tuya, o poner al día una copia',
+    'Copying playlists works with the Spotify source.':
+        'Copiar playlists funciona con la fuente Spotify.',
+    '[b]Highlight a playlist[/b] to copy it or bring its copy up to date.':
+        '[b]Resalta una playlist[/b] para copiarla o poner al día su copia.',
+    'Press the key again to copy this playlist (name, cover and songs) into a new private playlist of yours.':
+        'Pulsa otra vez para copiar esta playlist (nombre, carátula y canciones) a una playlist privada tuya nueva.',
+    '[b]Copying…[/b]':
+        '[b]Copiando…[/b]',
+    '[b]Syncing…[/b]':
+        '[b]Sincronizando…[/b]',
+    '[b]Synced:[/b] {} new songs.':
+        '[b]Sincronizada:[/b] {} canciones nuevas.',
+    'That playlist is already yours.':
+        'Esa playlist ya es tuya.',
+    '[b]Copied {} songs[/b] to your private playlist «{}».':
+        '[b]Copiadas {} canciones[/b] a tu playlist privada «{}».',
+    '[b]Copy failed:[/b] {}':
+        '[b]La copia falló:[/b] {}',
+    '[b]Playlist copies synced:[/b] {} new songs.':
+        '[b]Copias sincronizadas:[/b] {} canciones nuevas.',
+    "This playlist is somebody else's, so Spotify's rules do not allow exporting it. Press [b]C[/b] to copy it into a private playlist of yours.":
+        'Esta playlist es de otra persona y las normas de Spotify no dejan exportarla. Pulsa [b]C[/b] para copiarla a una playlist privada tuya.',
+    'Off (press C on a copy to sync it)':
+        'No (pulsa C sobre la copia)',
+    'On (at every start)':
+        'Sí (en cada arranque)',
+    'Playlist copies':
+        'Copias de playlists',
+    "Copies of other people's playlists (key C): add their new songs to your copy.":
+        'Copias de playlists ajenas (tecla C): añade a tu copia sus canciones nuevas.',
+    '[b]Playlist copies:[/b] synced at start':
+        '[b]Copias de playlists:[/b] se sincronizan al arrancar',
+    '[b]Playlist copies:[/b] synced by hand':
+        '[b]Copias de playlists:[/b] se sincronizan a mano',
+    'Without accepting the terms Spotify stays signed out.':
+        'Sin aceptar las condiciones, Spotify se queda sin sesión.',
+    'See the log for its output.':
+        'Mira el registro para ver qué dijo.',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":

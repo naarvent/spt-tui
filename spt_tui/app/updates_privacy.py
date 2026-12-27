@@ -28,7 +28,7 @@ def _groups_of(gid: str) -> tuple:
     from ..privacy import privacy
     if gid == "all":
         return tuple(privacy.GROUPS)
-    return ("signin", "caches", "history") if gid == "disconnect" else (gid,)
+    return ("spotify", "caches", "history") if gid == "disconnect" else (gid,)
 
 _PRIVACY_CHOICES = (
     ("caches", "Delete caches (covers, lyrics, playlist caches, and Import from Spotify's matches and answers)"),
@@ -218,7 +218,7 @@ class UpdatesPrivacyMixin:
             logger.debug("privacy inventory failed", exc_info=True)
         rows = []
         for gid, label in _PRIVACY_CHOICES:
-            members = _groups_of(gid)
+            members = tuple("signin" if g == "spotify" else g for g in _groups_of(gid))
             n = sum(inv.get(g, (0, 0))[0] for g in members)
             size = sum(inv.get(g, (0, 0))[1] for g in members)
             rows.append((gid, _t(label), config.format_size(size)))
@@ -265,6 +265,11 @@ class UpdatesPrivacyMixin:
     def _third_party_settings_widgets(self) -> list:
         """Settings › Third-party tools: what is on, and a way to turn each one off again."""
         self.third_party_select = FormOptionList(*self._third_party_options(), classes="settings-provider-select")
+        from ..playback import soloist
+        self.local_player_select = FormOptionList(
+            Option(_t("Spotify Soloist (official, your own API key)"), id="soloist", disabled=not soloist.supported()),
+            Option(_t("librespot (unofficial, open source)"), id="librespot"), classes="settings-provider-select")
+        self.local_player_select.highlighted = 0 if soloist.chosen(config.CACHE_DIR) == "soloist" else 1
         cfg = config.LOCAL_CFG if isinstance(config.LOCAL_CFG, dict) else {}
         set_path = cfg.get("librespot_path") if isinstance(cfg.get("librespot_path"), str) else ""
         self.librespot_path_input = Input(placeholder=set_path or _t("found on its own (PATH, next to spt)"))
@@ -287,6 +292,8 @@ class UpdatesPrivacyMixin:
                           "Subsonic / Navidrome and your own files."),
                        classes="settings-help settings-help-wide"),
                 self.third_party_select,
+                Static(_t("Local Spotify player"), classes="settings-field-title"),
+                self.local_player_select,
                 *self._settings_field("librespot path", self.librespot_path_input,
                                       "The librespot program for the local Spotify player. Enter with the box "
                                       "empty: find it on its own again (PATH, next to spt)."),
@@ -514,6 +521,21 @@ class UpdatesPrivacyMixin:
             refresh()
         self._with_consent(key, done)
 
+    def _choose_local_player(self, kind: str) -> None:
+        from ..playback.soloist import make_local_player
+        old = getattr(self, "local_player", None)
+        if old is not None and getattr(old, "kind", "librespot") == kind:
+            return                          # already this one: do not cut what is playing
+        config.LOCAL_CFG["local_player"] = kind
+        if not self._persist_local_cfg():
+            return
+        if old is not None:
+            threading.Thread(target=old.stop, name="spt-player-stop", daemon=True).start()
+            self.local_player = make_local_player(self.spotify, open_url=self._open_url_in_browser,
+                                                  on_event=self._local_player_event)
+            key = consent.SOLOIST if kind == "soloist" else consent.LIBRESPOT
+            self._with_consent(key, self._setup_local_player)
+
     def _librespot_where(self) -> str:
         """Where librespot was found, or how to point to it (the installer does not ship it)."""
         lp = getattr(self, "local_player", None)
@@ -596,8 +618,8 @@ class UpdatesPrivacyMixin:
                 self._notify(_t("[b]{}[/b] is turned on by {} in the environment.", rich_escape(name), consent.ENV),
                              warn=True)
                 return
-            if key == consent.LIBRESPOT:
-                self._turn_off_librespot()
+            if key in (consent.LIBRESPOT, consent.SOLOIST):
+                self._turn_off_librespot(key)
                 return
             consent.revoke(key)
             self._notify(_t("[b]Turned off:[/b] {}. It will not be used until you turn it on again.",
@@ -608,7 +630,9 @@ class UpdatesPrivacyMixin:
         def done() -> None:
             self._notify(_t("[b]Turned on:[/b] {}", rich_escape(name)))
             self._third_party_refresh()
-            if key == consent.LIBRESPOT:
+            lp = getattr(self, "local_player", None)
+            if lp is not None and key == (consent.SOLOIST if getattr(lp, "kind", "") == "soloist"
+                                          else consent.LIBRESPOT):
                 self._setup_local_player()      # with «Later»; only with Spotify as the provider
         self._with_consent(key, done)
 
@@ -619,6 +643,9 @@ class UpdatesPrivacyMixin:
             return
         if ol is getattr(self, "yt_cookies_select", None):
             self._yt_cookies_choose(str(oid))
+            return
+        if ol is getattr(self, "local_player_select", None):
+            self._choose_local_player(str(oid))
             return
         if ol is getattr(self, "update_check_select", None):
             if oid == "now":
@@ -687,7 +714,7 @@ class UpdatesPrivacyMixin:
         msg = _t("Deleted {} items.", removed)
         if errors:
             msg += " " + _t("Not deleted: {}", rich_escape("; ".join(errors[:3])))
-        if "signin" in groups:
+        if "signin" in groups or "spotify" in groups:
             # The token file is gone: the client must not keep using the token it
             # already read, and the next sign-in starts at step 1 (setup_screen).
             forget = getattr(getattr(self, "spotify", None), "forget_sign_in", None)

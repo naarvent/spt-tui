@@ -613,7 +613,7 @@ class MultiAddMixin:
                     target["source"]) or _t("Save the highlighted song, [b]{}[/b], to:", song)
         self._pick_playlist(what, [uri], label=target["title"] or uri)
 
-    # -- z: link back to Spotify (Developer Policy II.4.2) -------------- #
+    # -- Z: link back to Spotify (Developer Policy II.4.2) -------------- #
     def _spotify_web_url(self) -> str:
         """open.spotify.com address of the highlighted row, else of the song playing."""
         uri = typ = ""

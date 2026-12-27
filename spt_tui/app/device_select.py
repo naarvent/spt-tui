@@ -61,6 +61,10 @@ class DeviceSelectMixin(LocalPlayerSetupMixin):
         if lp is None:
             return
         self._local_auth_reported = False
+        left = lp.days_left() if getattr(lp, "kind", "") == "soloist" else None
+        if left is not None and 0 <= left <= 7:
+            self.call_from_thread(self._notify, _t("This Soloist version stops working in {} days: get the "
+                                                  "new one.", left), warn=True, seconds=10.0)
         try:
             dev_id = lp.start_and_activate()
         except Exception:
@@ -73,7 +77,7 @@ class DeviceSelectMixin(LocalPlayerSetupMixin):
             return                          # the sign-in already said what happened
         detail = getattr(lp, "last_error", None)
         msg = _t("[b]Local player did not start.[/b] ")
-        msg += rich_escape(detail) if detail else _t("See the log for librespot's output.")
+        msg += rich_escape(detail) if detail else _t("See the log for its output.")
         try:
             self.call_from_thread(self._notify, msg, warn=True)
         except Exception:
@@ -88,7 +92,10 @@ class DeviceSelectMixin(LocalPlayerSetupMixin):
         def show():
             url = (data or {}).get("url") or ""
             short = (url[:60] + "…") if len(url) > 61 else url
-            if kind == "auth_url":
+            if kind == "pair":
+                self._notify(_t("[b]Once only:[/b] open Spotify on this computer or your phone (same network), "
+                                "open its devices and choose [b]{}[/b]. Waiting…", rich_escape(name)), sticky=True)
+            elif kind == "auth_url":
                 if data.get("opened"):
                     self._notify(_t("[b]Authorize {} in your browser[/b] (link opened). Waiting…  [dim]{} — full link in the "
                                     "log[/dim]", rich_escape(name), rich_escape(short)), sticky=True)

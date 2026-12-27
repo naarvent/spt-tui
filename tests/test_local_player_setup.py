@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _isolate  # noqa: E402,F401
 
-os.environ.pop("SPT_CONSENT", None)
+os.environ["SPT_CONSENT"] = "spotify_terms"     # only the player's own notice is under test
 from textual.widgets import Button, Static  # noqa: E402
 
 from spt_tui.app import SptPy  # noqa: E402

@@ -312,7 +312,7 @@ class SpotifySource:
             return None
 
     def playlists(self) -> List[dict]:
-        """The user's own playlists (and collaborative ones). Not the ones they only follow: Spotify's
+        """The user's own playlists. Not the ones they follow or only collaborate on: Spotify's
         Developer Policy (III.9) lets an app move a user's own data to another service, nobody else's."""
         items = _pages(lambda o: self.sp.current_user_playlists(limit=50, offset=o), 50)
         me = self._me()
@@ -322,7 +322,7 @@ class SpotifySource:
             if not p or not p.get("id"):
                 continue
             owner = (p.get("owner") or {}).get("id") if isinstance(p.get("owner"), dict) else None
-            if me and owner and str(owner) != me and not p.get("collaborative"):
+            if me and owner and str(owner) != me:
                 self.not_own += 1
                 continue
             total = ((p.get("items") or p.get("tracks") or {}).get("total")) or 0

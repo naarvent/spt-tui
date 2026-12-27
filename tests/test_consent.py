@@ -332,8 +332,8 @@ async def test_ui():
         # Settings › Third-party tools
         w = app._third_party_settings_widgets()
         opts = [str(o.prompt) for o in app._third_party_options()]
-        check("Settings lists the seven tools / integrations with their state",
-              len(opts) == 7 and sum("● on" in o for o in opts) == 2 and sum("○ off" in o for o in opts) == 5
+        check("Settings lists the eight tools / integrations with their state",
+              len(opts) == 8 and sum("● on" in o for o in opts) == 2 and sum("○ off" in o for o in opts) == 6
               and any("Browser cookies for YouTube" in o for o in opts)
               and any("Last.fm" in o for o in opts) and any("Send to Navidrome" in o for o in opts), repr(opts))
         app._third_party_select("librespot")

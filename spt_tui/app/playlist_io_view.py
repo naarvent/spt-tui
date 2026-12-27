@@ -11,8 +11,11 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from typing import List, Optional, Tuple
 
+from .. import config
+from ..spotify import playlist_copy
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 from textual.app import ComposeResult
 from textual.containers import Vertical
@@ -297,6 +300,65 @@ class PlaylistIOMixin:
     # ------------------------------------------------------------------ #
     # Export
     # ------------------------------------------------------------------ #
+    # -- C: private copy of a followed playlist, kept up to date --------- #
+    COPY_CONFIRM_S = 8.0
+
+    def action_copy_playlist(self) -> None:
+        prov = self.spotify
+        if getattr(prov, "name", None) != "spotify":
+            self._notify(_t("Copying playlists works with the Spotify source."), warn=True)
+            return
+        target = self._io_target()
+        if target is None or target[0] != "playlist" or not target[1]:
+            self._notify(_t("[b]Highlight a playlist[/b] to copy it or bring its copy up to date."), warn=True)
+            return
+        pid = target[1]
+        source = playlist_copy.source_of(pid)
+        if source is None:
+            armed = getattr(self, "_copy_armed", None)
+            if not armed or armed[0] != pid or time.monotonic() - armed[1] > self.COPY_CONFIRM_S:
+                self._copy_armed = (pid, time.monotonic())
+                self._notify(_t("Press the key again to copy this playlist (name, cover and songs) into a new "
+                                "private playlist of yours."), seconds=self.COPY_CONFIRM_S)
+                return
+        self._copy_armed = None
+        if not self._io_start():
+            return
+        self._notify(_t("[b]Copying…[/b]") if source is None else _t("[b]Syncing…[/b]"), sticky=True)
+
+        def work() -> None:
+            try:
+                if source is not None:
+                    added = playlist_copy.sync(prov, source)
+                    self._io_say(_t("[b]Synced:[/b] {} new songs.", added), seconds=8)
+                elif playlist_copy.is_own(prov, pid):
+                    self._io_say(_t("That playlist is already yours."), warn=True, seconds=6)
+                    return
+                else:
+                    res = playlist_copy.copy(prov, pid)
+                    self._io_say(_t("[b]Copied {} songs[/b] to your private playlist «{}».", res["count"],
+                                    rich_escape(res["name"])), seconds=10)
+                self.call_from_thread(lambda: threading.Thread(
+                    target=lambda: self._load_playlists(force=True), daemon=True).start())
+            except Exception as exc:
+                logger.exception("playlist copy / sync failed")
+                self._io_say(_t("[b]Copy failed:[/b] {}", rich_escape(str(exc) or type(exc).__name__)),
+                             warn=True, seconds=10)
+            finally:
+                self._io_busy = False
+        threading.Thread(target=work, name="spt-playlist-copy", daemon=True).start()
+
+    def _sync_playlist_copies(self) -> None:
+        """Worker, at start (off unless turned on in Settings): add what is new to every copy."""
+        cfg = config.LOCAL_CFG if isinstance(config.LOCAL_CFG, dict) else {}
+        prov = self.spotify
+        if cfg.get(playlist_copy.AUTO_KEY) is not True or getattr(prov, "name", None) != "spotify" \
+                or not prov.has_cached_token():
+            return
+        added = playlist_copy.sync_all(prov)
+        if added:
+            self.call_from_thread(self._notify, _t("[b]Playlist copies synced:[/b] {} new songs.", added))
+
     def action_export_playlist(self) -> None:
         target = self._io_target()
         if target is None:
@@ -311,6 +373,13 @@ class PlaylistIOMixin:
 
         def work() -> None:
             try:
+                if kind == "playlist" and getattr(prov, "name", None) == "spotify" \
+                        and not playlist_copy.is_own(prov, pid):
+                    # Developer Policy III.9: only the user's own data leaves Spotify.
+                    self._io_say(_t("This playlist is somebody else's, so Spotify's rules do not allow exporting it. "
+                                    "Press [b]C[/b] to copy it into a private playlist of yours."),
+                                 warn=True, seconds=12)
+                    return
                 name_ = self._io_name(prov, pid, name)
                 tracks = pio.fetch_playlist_tracks(prov, kind, pid)
                 res = pio.export_playlist(name_, tracks, getattr(prov, "name", ""))

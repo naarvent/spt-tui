@@ -29,6 +29,7 @@ from ..i18n import t
 from ..constants import LIBRARY_ITEMS, build_welcome
 from ..providers import create_provider, CAPABILITY_LABELS
 from ..playback.local_player import LOCAL_START_SENTINEL, LocalPlayer
+from ..playback.soloist import make_local_player
 from ..ui.widgets import ContentPanel
 from ..i18n import t as _t
 from .prompt_input import PromptInputMixin, YES_ANSWERS  # noqa: F401  (YES_ANSWERS re-exported: tests read core.YES_ANSWERS)
@@ -66,7 +67,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
         self.local_player = None
         if self._cap("supports_local_player"):
             try:
-                self.local_player = LocalPlayer(
+                self.local_player = make_local_player(
                     self.spotify, open_url=getattr(self, "_open_url_in_browser", None),
                     on_event=getattr(self, "_local_player_event", None))
             except Exception:
@@ -205,6 +206,20 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
         except Exception:
             if self._now_interval is None:
                 self._now_interval = self.set_interval(1.5, self._update_now_bar, pause=False)
+
+    def _spotify_terms_refused(self) -> None:
+        """Terms not accepted: the saved Spotify session is dropped, so nothing runs against it."""
+        from ..providers.spotify import CACHE_PATH
+        try:
+            os.remove(CACHE_PATH)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            logger.warning("could not delete the Spotify token", exc_info=True)
+        forget = getattr(self.spotify, "forget_sign_in", None)
+        if callable(forget):
+            forget()
+        self._open_spotify_setup(_t("Without accepting the terms Spotify stays signed out."))
 
     def _open_spotify_setup(self, note: str = "") -> bool:
         """Open the sign-in screen, always at step 1 (credentials, prefilled with
@@ -560,6 +575,8 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             # Optional: refresh the playlists imported from the user's Spotify account.
             self.set_timer(self.SYNC_DELAY_S, lambda: threading.Thread(
                 target=self._sync_spotify_playlists, name="spt-spotify-sync", daemon=True).start())
+            self.set_timer(self.SYNC_DELAY_S, lambda: threading.Thread(
+                target=self._sync_playlist_copies, name="spt-copies-sync", daemon=True).start())
         except Exception:
             logger.exception("Spotify refresh failed to start")
         self.section_search = self.query_one("#search_wrap")
@@ -596,7 +613,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
                 if getattr(self.spotify, "name", None) == "spotify":
                     # Signed in before the terms existed: asked once.
                     self.call_after_refresh(lambda: self._with_consent(
-                        consent.SPOTIFY_TERMS, lambda: None, self.action_choose_provider))
+                        consent.SPOTIFY_TERMS, lambda: None, self._spotify_terms_refused))
         except Exception:
             logger.exception("on_mount overall failed")
             if getattr(self, '_auto_load_playlists', False):

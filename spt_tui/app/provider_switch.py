@@ -30,6 +30,7 @@ from ..i18n import t as _t
 from .. import providers
 from ..config import logger
 from ..playback.local_player import LocalPlayer
+from ..playback.soloist import make_local_player
 
 
 def provider_statuses(**kw) -> List[dict]:
@@ -338,6 +339,11 @@ class ProviderSwitchMixin:
             self._notify(_t("[b]A provider switch is already in progress.[/b]"), warn=True)
             return
         from ..privacy import consent
+        if canon == "spotify" and not consent.accepted(consent.SPOTIFY_TERMS):
+            ask = getattr(self, "_with_consent", None)
+            if callable(ask):
+                ask(consent.SPOTIFY_TERMS, lambda: self.switch_provider(name))
+                return
         if canon == "ytmusic" and not consent.accepted(consent.YTMUSIC):
             # A third-party tool: the notice first; the switch runs only after «I accept».
             ask = getattr(self, "_with_consent", None)
@@ -556,7 +562,7 @@ class ProviderSwitchMixin:
         self._reset_provider_state()
         if self._cap("supports_local_player"):
             try:
-                self.local_player = LocalPlayer(
+                self.local_player = make_local_player(
                     prov, open_url=getattr(self, "_open_url_in_browser", None),
                     on_event=getattr(self, "_local_player_event", None))
                 self._start_local_player()

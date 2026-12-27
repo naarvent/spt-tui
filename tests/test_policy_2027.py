@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as d:
     check("the dead token is deleted", not os.path.exists(sp.CACHE_PATH))
     check("it was not retried", Dead.calls == 1)
 
-check("disconnect = sign-in, caches and history", _groups_of("disconnect") == ("signin", "caches", "history"))
+check("disconnect = sign-in, caches and history", _groups_of("disconnect") == ("spotify", "caches", "history"))
 check("all = every group", _groups_of("all") == tuple(privacy.GROUPS))
 check("a single row stays single", _groups_of("logs") == ("logs",))
 

@@ -857,7 +857,7 @@ class PromptInputMixin:
                   'gapless_select', 'normalize_select', 'resume_select', 'auto_radio_select', 'mpris_select', 'scrobble_select', 'scrobble_token_status', 'scrobble_token_input', 'keys_select',
                   'settings_nav', '_settings_pages', 'eq_select', 'speed_input', 'lastfm_status', 'lastfm_key_input',
                   'lastfm_secret_input', 'lastfm_select', 'history_select', 'search_all_select', 'discord_select', 'discord_id_input', 'scrobble_providers_select',
-                  'music_dir_input', 'local_rescan_select', 'spotify_account_select', 'spotify_sync_select', 'export_dir_input',
+                  'music_dir_input', 'local_rescan_select', 'spotify_account_select', 'spotify_sync_select', 'copies_sync_select', 'local_player_select', 'export_dir_input',
                   'third_party_select', 'librespot_path_input', 'librespot_where_status', 'yt_cookies_input', 'yt_cookies_status',
                   'yt_cookies_select', '_yt_cookies_file_widgets', '_yt_cookie_profiles'):
             try: delattr(self, a)

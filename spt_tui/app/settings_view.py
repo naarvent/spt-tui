@@ -335,7 +335,15 @@ class SettingsMixin:
             Option("Off (import them again by hand)", id="off"),
             Option("On (at every start, only the ones that changed)", id="on"), classes="settings-provider-select")
         self.spotify_sync_select.highlighted = 1 if cfg.get(SYNC_KEY) is True else 0
-        return [section("Imported Spotify playlists"),
+        self.copies_sync_select = FormOptionList(
+            Option(_t("Off (press C on a copy to sync it)"), id="off"),
+            Option(_t("On (at every start)"), id="on"), classes="settings-provider-select")
+        self.copies_sync_select.highlighted = 1 if cfg.get("sync_copies_on_start") is True else 0
+        return [section("Playlist copies"),
+                Static(_t("Copies of other people's playlists (key C): add their new songs to your copy."),
+                       classes="settings-help settings-help-wide"),
+                self.copies_sync_select,
+                section("Imported Spotify playlists"),
                 Static("Keep the playlists you imported into YouTube Music or Local files in step with Spotify. Only your "
                        "own playlists, with your own Spotify app signed in. Songs you added to the copy stay.",
                        classes="settings-help settings-help-wide"),
@@ -655,6 +663,10 @@ class SettingsMixin:
                 self._refresh_library_items()
             except Exception:
                 logger.debug("library menu not refreshed", exc_info=True)
+        elif ol is getattr(self, "copies_sync_select", None):
+            self._save_plain_flag("sync_copies_on_start", oid == "on")
+            self._notify(_t("[b]Playlist copies:[/b] synced at start") if oid == "on"
+                         else _t("[b]Playlist copies:[/b] synced by hand"))
         elif ol is getattr(self, "spotify_sync_select", None):
             from .spotify_import_view import SYNC_KEY
             if self._save_plain_flag(SYNC_KEY, oid == "on") is not False:
