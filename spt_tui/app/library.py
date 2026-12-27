@@ -435,11 +435,13 @@ class LibraryMixin(SavedViewsMixin, SettingsFieldsMixin):
                 logger.exception("_open_playlist_table: failed attaching pdata to right_view")
         pl_uri = pdata.get("uri", "")
         self._clear_right()
-        self._safe_update_right("playlist", pl_id, token, _t("[b]Loading playlist:[/b] {} …", rich_escape(pl_name)))
-
         if getattr(self, "_playlist_cache", None) is None:
             self._playlist_cache = {}
         cached = self._playlist_cache.get(pl_id)
+        # A cached copy goes up at once: a loading line first would only flicker.
+        if not cached:
+            self._safe_update_right("playlist", pl_id, token,
+                                    _t("[b]Loading playlist:[/b] {} …", rich_escape(pl_name)))
         # With a cache hit the rows go up at once and the worker only repaints at
         # the end; streaming pages into an already-full table would double them.
         progressive = cached is None
@@ -580,23 +582,6 @@ class LibraryMixin(SavedViewsMixin, SettingsFieldsMixin):
             return (not getattr(self, "_closing", False)) and \
                 self._is_current_view("playlist", pl_id, token)
 
-        if cached:
-            cached_rows, cached_liked = cached
-            # Painting cached rows synchronously here happens in the same UI-thread
-            # callstack that just wrote "Loading playlist…", so Textual never paints
-            # that frame and the open looks like nothing happened. Defer the cached
-            # paint by a short beat so the loading line is actually visible first.
-            # Guarded: skip if a fast background refresh already mounted the table,
-            # or if the user left the view before the timer fired.
-            def _paint_cached():
-                if state["table"] is not None or not current():
-                    return
-                state["cached_painted"] = True
-                _mount(list(cached_rows), list(cached_liked))
-                if not state.get("fresh"):
-                    self._set_table_title("tracks_table", _title(_t("  [dim](refreshing…)[/dim]")))
-            self.set_timer(self._CACHE_LOADING_MIN_S, _paint_cached)
-
         # P1 (2026-11-26): Ctrl+R always downloads the whole playlist.
         force_full = bool(getattr(self, "_pl_force_reload", False))
         self._pl_force_reload = False
@@ -616,7 +601,7 @@ class LibraryMixin(SavedViewsMixin, SettingsFieldsMixin):
                     tbl = state["table"]
                     if tbl is not None and current():
                         self._revalidate_liked_column(tbl, max_rows=40, force=True)
-                self.set_timer(self._CACHE_LOADING_MIN_S + 0.5, _hearts)
+                self.set_timer(self._REFRESH_NOTICE_S + 0.5, _hearts)
             self.call_from_thread(do)
 
         def worker():
@@ -726,7 +711,20 @@ class LibraryMixin(SavedViewsMixin, SettingsFieldsMixin):
             # Final render: full track list with hearts resolved, clean title.
             _paint_final(rows, liked)
             _set_title(_title())
-        threading.Thread(target=worker, daemon=True).start()
+        loader = threading.Thread(target=worker, daemon=True)
+
+        if cached:
+            cached_rows, cached_liked = cached
+            state["cached_painted"] = True
+            _mount(list(cached_rows), list(cached_liked))
+
+            def _say_refreshing():
+                # Only when the check takes long enough to be seen.
+                if loader.is_alive() and not state.get("fresh") and state["table"] is not None and current():
+                    self._set_table_title("tracks_table", _title(_t("  [dim](refreshing…)[/dim]")))
+            self.set_timer(self._REFRESH_NOTICE_S, _say_refreshing)
+
+        loader.start()
 
     # --- View-only sort of the open playlist (`s` / `S`) ------------------ #
 
@@ -877,11 +875,9 @@ class LibraryMixin(SavedViewsMixin, SettingsFieldsMixin):
     # and forth instant without holding every big playlist of a long session.
     _PLAYLIST_CACHE_MAX = 8
 
-    # A cache hit paints instantly, which reads as "nothing happened". Hold the
-    # "Loading…" line up for this long before swapping in the cached rows, so
-    # opening a playlist / library view always has a short visual acknowledgement.
-    # Cold loads show loading naturally (network latency) and are untouched.
-    _CACHE_LOADING_MIN_S = 0.25
+    # A cached view paints at once. "(refreshing…)" only appears when the check behind it
+    # takes longer than this, so a quick one does not flicker.
+    _REFRESH_NOTICE_S = 0.25
 
     def _playlist_cache_lock(self) -> threading.Lock:
         # Two playlists can finish loading at once, and read-modify-write on the

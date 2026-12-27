@@ -162,20 +162,16 @@ class SavedViewsMixin:
             if not current():
                 return
             right = self._clear_right()
-            right.update(loading_msg)
-            if cached:
-                # Same as the playlist path: rendering the cached rows in this
-                # callstack overwrites loading_msg before Textual paints it, so a
-                # cache hit reads as no response. Defer the cached paint a short
-                # beat; guard against a fast refresh finishing first or the user
-                # leaving the view.
-                def _paint_cached():
-                    if state["table"] is not None or not current():
-                        return
-                    state["table"] = render_first(list(cached))
-                    if not state.get("fresh"):
+            if not cached:
+                right.update(loading_msg)
+            else:
+                state["table"] = render_first(list(cached))
+
+                def _say_refreshing():
+                    # Only when the check takes long enough to be seen.
+                    if loader.is_alive() and not state.get("fresh") and current():
                         set_status(_t("{}  [dim](refreshing…)[/dim]", title))
-                self.set_timer(self._CACHE_LOADING_MIN_S, _paint_cached)
+                self.set_timer(self._REFRESH_NOTICE_S, _say_refreshing)
 
         def worker():
             try:
@@ -286,7 +282,8 @@ class SavedViewsMixin:
                 else:
                     logger.exception("library %s finalize failed", key)
 
-        threading.Thread(target=worker, daemon=True).start()
+        loader = threading.Thread(target=worker, daemon=True)
+        loader.start()
 
     def _open_saved_podcasts(self):
         req = getattr(self, "_require_cap", None)
