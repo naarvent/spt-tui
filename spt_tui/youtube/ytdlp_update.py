@@ -456,16 +456,16 @@ def _update_frozen(fetch: Callable[[str], bytes]) -> Result:
         got[name] = data
     os.makedirs(tools_dir(), exist_ok=True)
     paths = [os.path.join(tools_dir(), name) for name in names]
-    for dest, name in zip(paths, names):
-        with open(dest + ".new", "wb") as f:
-            f.write(got[name])
     # The second replace can fail after the first worked (in use): keep a copy of
     # each old file so it is put back, never two versions side by side (L4-15).
-    for dest in paths:
-        if os.path.isfile(dest):
-            shutil.copy2(dest, dest + ".old")
     done = []
     try:
+        for dest, name in zip(paths, names):        # inside: a full disk leaves no .new behind
+            with open(dest + ".new", "wb") as f:
+                f.write(got[name])
+        for dest in paths:
+            if os.path.isfile(dest):
+                shutil.copy2(dest, dest + ".old")
         for dest in paths:
             os.replace(dest + ".new", dest)
             done.append(dest)

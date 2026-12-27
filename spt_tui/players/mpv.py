@@ -589,6 +589,8 @@ class MpvPlayer:
             last_exc = None
             while self._now() < deadline:
                 if self._proc is not None and self._proc.poll() is not None:
+                    # It may have died before opening its log FIFO (L1-6).
+                    _release_log_relay(getattr(self, "_log_relay", None))
                     raise MpvError(_t("mpv exited during startup"))
                 try:
                     self._sock = self._connect(self._socket_path)

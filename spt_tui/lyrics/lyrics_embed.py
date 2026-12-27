@@ -82,8 +82,7 @@ def fetch(title: str, artist: str, album: str = "", duration_s: int = 0, *, sess
                     return got if (best.get("syncedLyrics") or "").strip() or not plain else plain
     except Exception:
         logger.debug("lyrics fetch failed for %r", title, exc_info=True)
-        return None
-    return plain
+    return plain          # a failed /search keeps the plain lyrics /get already gave
 
 
 def has_lyrics(path: str) -> bool:
