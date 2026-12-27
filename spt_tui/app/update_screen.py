@@ -83,6 +83,16 @@ class WhatsNewScreen(CardScreen):
     takes the focus so ↑↓ / PgUp / PgDn scroll it; Esc or Enter closes."""
 
     BINDINGS = [("escape", "cancel", t("Close")), ("enter", "cancel", t("Close"))]
+    # Long text to be read: wider than the other cards and air between the
+    # entries. Its solid fill in the see-through theme is in app/__init__.py.
+    DEFAULT_CSS = """
+    WhatsNewScreen #wn_card { width: 108; height: 90%; padding: 1 3; }
+    WhatsNewScreen #wn_body { height: 1fr; }
+    WhatsNewScreen #wn_notes { padding: 0 1; }
+    WhatsNewScreen MarkdownH3 { color: $primary; text-style: bold; margin: 1 0 1 0;
+        border-bottom: solid $primary 30%; }
+    WhatsNewScreen MarkdownBulletList Horizontal { margin-bottom: 1; }
+    """
 
     def __init__(self, version: str, notes: str):
         super().__init__()
@@ -92,7 +102,7 @@ class WhatsNewScreen(CardScreen):
         from textual.widgets import Markdown
         yield self._card(t("✦ What's new in {}", rich_escape(self._version)),
                          Markdown(self._notes, id="wn_notes"),
-                         Static(t("↑↓ PgUp PgDn scroll · Esc close"), id="wn_keys", classes="card-keys"),
+                         subtitle=t("↑↓ PgUp PgDn scroll · Esc close"),   # in the frame: always in sight
                          card_id="wn_card", body_id="wn_body")
 
     def on_mount(self) -> None:

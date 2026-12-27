@@ -128,6 +128,8 @@ TRANSPARENT_CSS = (
     + _T + "#review_hint, " + _T + "SpotifyQueueConfirm, " + _T + "#spq_card, " + _T + "#spq_options, " + _T + "#spq_hint"
     + " { background: ansi_default; }\n"
     + _T + "CardScreen .card-keys { border-top: solid $spt-dim; padding: 0 1; }\n"
+    # "What's new" is the exception: long text, unreadable over a wallpaper.
+    + _T + "#wn_card, " + _T + "#wn_body, " + _T + "#wn_notes, " + _T + "#wn_notes * { background: $surface; }\n"
     + _T + "#keys_list > .option-list--option-highlighted { background: $spt-sel; }\n"
     + _T + "#keys_list:focus > .option-list--option-highlighted { background: $spt-sel2; }\n"
     + _T + "#keys_hint, " + _T + "#setup_keys, " + _T + "#upd_keys, " + _T + "#transfer_hint, " + _T + "#review_hint, "
