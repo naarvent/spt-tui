@@ -98,8 +98,7 @@ class SearchFeedbackMixin:
     def _stop_search_spinner(self) -> None:
         t = getattr(self, "_spin_timer", None)
         if t is not None:
-            try: t.stop()
-            except Exception: logger.debug("_stop_search_spinner: ignored exception", exc_info=True)
+            t.stop()
             self._spin_timer = None
         try:
             w = self.query_one("#search_wrap")

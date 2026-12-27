@@ -121,8 +121,7 @@ class LyricsMixin:
     def _start_lyrics_interval(self) -> None:
         it = getattr(self, "_lyrics_interval", None)
         if it is not None:
-            try: it.stop()
-            except Exception: logger.debug("_start_lyrics_interval: ignored exception", exc_info=True)
+            it.stop()
             self._lyrics_interval = None
         period = self._lyrics_tick_period()
         self._lyrics_period = period

@@ -106,10 +106,7 @@ class SearchGridMixin:
             except Exception:
                 logger.debug("_refit_grid_panel: ignored exception", exc_info=True)
         if changed:
-            try:
-                table.refresh(layout=True)
-            except Exception:
-                logger.debug("_refit_grid_panel: ignored exception", exc_info=True)
+            table.refresh(layout=True)
 
     def _grid_song_line(self, r: Dict) -> str:
         title = r.get("title", "") or ""

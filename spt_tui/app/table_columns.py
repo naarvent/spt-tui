@@ -256,8 +256,7 @@ class TableColumnsMixin:
             try:
                 table.refresh(layout=True)
             except Exception:
-                try: table.refresh()
-                except Exception: logger.debug("_recompute_table_widths: ignored exception", exc_info=True)
+                table.refresh()
 
     def _recompute_all_table_widths(self) -> None:
         """Re-fit every visible table (deferred resize handler, see on_resize)."""

@@ -116,14 +116,14 @@ class KeyDispatchMixin:
                 if focused in fields:
                     j = fields.index(focused) + step
                     if 0 <= j < len(fields):
-                        try: event.stop(); event.prevent_default()
-                        except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                        event.stop()
+                        event.prevent_default()
                         fields[j].focus()
                         return True
             elif isinstance(focused, Input) and focused is not getattr(self, "search_input", None):
                 return True
-            try: event.stop(); event.prevent_default()
-            except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+            event.stop()
+            event.prevent_default()
             self._cycle_tab(step)
             return True
         return False
@@ -153,8 +153,8 @@ class KeyDispatchMixin:
         try:
             if getattr(event, "key", "") in ("left", "right") and not getattr(event, "ctrl", False) \
                     and self._view_arrow(focused, event.key):
-                try: event.stop(); event.prevent_default()
-                except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                event.stop()
+                event.prevent_default()
                 return True
         except Exception:
             logger.exception("view arrow navigation failed")
@@ -257,28 +257,24 @@ class KeyDispatchMixin:
                             except Exception:
                                 continue
                         if idx is None:
-                            try: event.stop()
-                            except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                            event.stop()
                             return True
                         if key == 'down':
                             if idx < len(inputs) - 1:
                                 try: inputs[idx + 1].focus()
                                 except Exception: logger.debug("on_key: ignored exception", exc_info=True)
-                            try: event.stop()
-                            except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                            event.stop()
                             return True
                         else:
                             if idx > 0:
                                 try: inputs[idx - 1].focus()
                                 except Exception: logger.debug("on_key: ignored exception", exc_info=True)
-                            try: event.stop()
-                            except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                            event.stop()
                             return True
 
                     return True
                 except Exception:
-                    try: event.stop()
-                    except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                    event.stop()
                     return True
         except Exception:
             logger.debug("on_key: ignored exception", exc_info=True)

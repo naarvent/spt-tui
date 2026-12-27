@@ -305,16 +305,13 @@ class PromptInputMixin:
                 try:
                     pl = vraw.strip()
                     pl_id = pl
-                    try:
-                        if 'open.spotify.com/playlist/' in pl:
-                            pl_id = pl.split('open.spotify.com/playlist/')[-1].split('?')[0]
-                        elif pl.startswith('spotify:playlist:'):
-                            pl_id = pl.split(':')[-1]
-                        else:
-                            if '/playlist/' in pl:
-                                pl_id = pl.rsplit('/playlist/', 1)[-1].split('?')[0]
-                    except Exception:
-                        logger.debug("worker_import: ignored exception", exc_info=True)
+                    if 'open.spotify.com/playlist/' in pl:
+                        pl_id = pl.split('open.spotify.com/playlist/')[-1].split('?')[0]
+                    elif pl.startswith('spotify:playlist:'):
+                        pl_id = pl.split(':')[-1]
+                    else:
+                        if '/playlist/' in pl:
+                            pl_id = pl.rsplit('/playlist/', 1)[-1].split('?')[0]
 
                     try:
                         sp = self.spotify.ensure()
@@ -628,10 +625,7 @@ class PromptInputMixin:
             saved = False
         # Apply immediately so the running session honours the new cap without a
         # restart (the persisted value is re-applied at startup in __init__).
-        try:
-            self._LYRICS_CACHE_MAX_BYTES = parsed
-        except Exception:
-            logger.debug("_save_lyrics_cache_setting: ignored exception", exc_info=True)
+        self._LYRICS_CACHE_MAX_BYTES = parsed
         return saved
 
     def _save_plain_flag(self, cfg_key: str, value: bool) -> bool:

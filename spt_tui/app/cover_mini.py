@@ -24,10 +24,7 @@ class CoverMiniMixin:
             t = getattr(self, "_mini_timer", None)
             self._mini_timer = None
             if t is not None:
-                try:
-                    t.stop()
-                except Exception:
-                    logger.debug("_apply_mini_cover: ignored exception", exc_info=True)
+                t.stop()
             from ..ui import cover_art
             for w in self.query("#np_mini_cover"):
                 cover_art.release_images(w)

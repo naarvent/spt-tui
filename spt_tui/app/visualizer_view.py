@@ -166,10 +166,7 @@ class VisualizerMixin:
         t = getattr(self, "_cover_timer", None)
         self._cover_timer = None
         if t is not None:
-            try:
-                t.stop()
-            except Exception:
-                logger.debug("_stop_cover: ignored exception", exc_info=True)
+            t.stop()
         from ..ui import cover_art
         cover_art.release_images(getattr(self, "_cover_box", None))
         self._cover_box = None
@@ -359,8 +356,7 @@ class VisualizerMixin:
     def _vis_set_timer(self, period: float) -> None:
         t = getattr(self, "_vis_timer", None)
         if t is not None:
-            try: t.stop()
-            except Exception: logger.debug("_vis_set_timer: ignored exception", exc_info=True)
+            t.stop()
         self._vis_period = period
         self._vis_timer = self.set_interval(period, self._vis_tick, pause=False)
 
@@ -442,8 +438,7 @@ class VisualizerMixin:
     def _stop_visualizer_process(self) -> None:
         t = getattr(self, "_vis_timer", None)
         if t is not None:
-            try: t.stop()
-            except Exception: logger.debug("_stop_visualizer_process: ignored exception", exc_info=True)
+            t.stop()
             self._vis_timer = None
         p = getattr(self, "_vis_proc", None)
         self._vis_proc = None

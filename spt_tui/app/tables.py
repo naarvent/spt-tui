@@ -277,8 +277,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
             ctx.extend(r.get("uri") for r in new_rows)
         if tokens:
             self._refresh_table_title(table)
-        try: table.refresh()
-        except Exception: logger.debug("_append_track_rows: ignored exception", exc_info=True)
+        table.refresh()
 
     def _normalize_id_safe(self, uri):
         try:
@@ -605,8 +604,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
         except Exception:
             logger.debug("could not repaint the heart at row %s", row)
             return
-        try: table.refresh()
-        except Exception: logger.debug("_set_heart_icon: ignored exception", exc_info=True)
+        table.refresh()
 
     def _restore_table_view(self, table: DataTable, cur_coord, saved_y: int, n_rows: int):
         """Restore the cursor row + vertical scroll after a full repaint. Textual
@@ -681,8 +679,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     table.row_to_id[i] = r.get("id")
                 table.row_to_type[i] = r.get("type")
                 table.row_to_obj[i] = r.get("raw")
-            try: table.refresh()
-            except Exception: logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+            table.refresh()
             self._restore_table_view(table, cur_coord, saved_y, len(rows) if vis is None else len(vis))
             return
 
@@ -696,8 +693,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                         table.add_row(*[r.get(f, "") for f in fields], key=i)
                     except Exception:
                         logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
-            try: table.refresh()
-            except Exception: logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+            table.refresh()
             self._restore_table_view(table, cur_coord, saved_y, len(rows) if vis is None else len(vis))
             return
 
@@ -728,8 +724,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 tid = r.get("id") or self._normalize_id_safe(r.get("uri"))
                 if tid and not r.get("_header"):
                     table.row_to_id[i] = tid
-            try: table.refresh()
-            except Exception: logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+            table.refresh()
             self._restore_table_view(table, cur_coord, saved_y, len(rows) if vis is None else len(vis))
             return
 
@@ -752,8 +747,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 if r.get("id"):
                     table.row_to_id[i] = r.get("id")
                 table.row_to_type[i] = r.get("type")
-            try: table.refresh()
-            except Exception: logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+            table.refresh()
             self._restore_table_view(table, cur_coord, saved_y, len(rows))
             return
 
@@ -774,8 +768,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     table.row_to_id[i] = r.get("id")
                 table.row_to_type[i] = r.get("type")
                 table.row_to_obj[i] = r.get("raw")
-            try: table.refresh()
-            except Exception: logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+            table.refresh()
             self._restore_table_view(table, cur_coord, saved_y, len(rows))
             return
 
@@ -806,8 +799,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
 
         self._restore_table_view(table, cur_coord, saved_y, len(rows) if vis is None else len(vis))
 
-        try: table.refresh()
-        except Exception: logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+        table.refresh()
 
     def _open_url_in_browser(self, url: str) -> bool:
         """Open ``url`` with the shared opener (open_command / SPT_OPEN_COMMAND,
@@ -1028,7 +1020,6 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                         if not self._repaint_track_rows(table, hit):
                             self._repaint_rows_from_model(table)
                     except Exception:
-                        try: table.refresh()
-                        except Exception: logger.debug("_sync_liked_state_across_tables: ignored exception", exc_info=True)
+                        table.refresh()
             except Exception:
                 logger.exception("Error updating table for track %s", track_id)

@@ -120,8 +120,7 @@ class ViewFilterMixin:
             return
         old = getattr(self, "_filter_timer", None)
         if old is not None:
-            try: old.stop()
-            except Exception: logger.debug("_schedule_view_filter: ignored exception", exc_info=True)
+            old.stop()
         self._filter_timer = self.set_timer(
             self.FILTER_DEBOUNCE_S, lambda: self._apply_view_filter(table, value))
 
@@ -168,8 +167,7 @@ class ViewFilterMixin:
             return
         old = getattr(self, "_filter_timer", None)
         if old is not None:
-            try: old.stop()
-            except Exception: logger.debug("_leave_view_filter: ignored exception", exc_info=True)
+            old.stop()
         value = getattr(inp, "value", "") or ""
         self._apply_view_filter(table, value, announce=False)
         if not value.strip():
@@ -196,8 +194,7 @@ class ViewFilterMixin:
             return False
         old = getattr(self, "_filter_timer", None)
         if old is not None:
-            try: old.stop()
-            except Exception: logger.debug("_close_view_filter: ignored exception", exc_info=True)
+            old.stop()
             self._filter_timer = None
         # Keep the highlighted track highlighted once every row is back.
         cur_model = None

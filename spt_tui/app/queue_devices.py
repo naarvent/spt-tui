@@ -128,13 +128,10 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
             if not uri:
                 return
 
-            try:
-                s = str(uri)
-                if s.startswith('http') and 'open.spotify.com' in s:
-                    norm_id = s.split('/')[-1].split('?')[0]
-                    uri = f'spotify:track:{norm_id}'
-            except Exception:
-                logger.debug("action_queue_track: ignored exception", exc_info=True)
+            s = str(uri)
+            if s.startswith('http') and 'open.spotify.com' in s:
+                norm_id = s.split('/')[-1].split('?')[0]
+                uri = f'spotify:track:{norm_id}'
 
             try:
                 model_rows = getattr(focused, "_model_rows", []) or []

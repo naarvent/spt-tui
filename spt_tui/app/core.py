@@ -101,12 +101,9 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
 
         # Honour a persisted lyrics-cache size cap (bytes) if the user set one;
         # otherwise the class default (_LYRICS_CACHE_MAX_BYTES) stands.
-        try:
-            _cap = config.LOCAL_CFG.get('lyrics_cache_max_bytes') if isinstance(config.LOCAL_CFG, dict) else None
-            if isinstance(_cap, int) and _cap > 0:
-                self._LYRICS_CACHE_MAX_BYTES = _cap
-        except Exception:
-            logger.debug("__init__: ignored exception", exc_info=True)
+        _cap = config.LOCAL_CFG.get('lyrics_cache_max_bytes') if isinstance(config.LOCAL_CFG, dict) else None
+        if isinstance(_cap, int) and _cap > 0:
+            self._LYRICS_CACHE_MAX_BYTES = _cap
 
         self._now_interval = None
         self._now_sync_interval = None
