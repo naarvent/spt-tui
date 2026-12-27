@@ -142,6 +142,8 @@ class SpotifyImportMixin:
             logger.warning("import by link failed: %s: %s", type(exc).__name__, exc)
             self._notify(f"[b]{rich_escape(si.describe_link_error(exc))}[/b]", warn=True, seconds=10.0)
 
+        asked = getattr(self, "spotify", None)
+
         def worker():
             from ..spotify.spotify_link import LinkSource
             try:
@@ -156,6 +158,8 @@ class SpotifyImportMixin:
 
             def go() -> None:
                 self._import_link_busy = False
+                if self.spotify is not asked:
+                    return              # P pressed while reading: the new provider did not ask for it
                 key = f"pl:{info['id']}"
                 self._import_playlists = {key: info}
                 if info["partial"]:

@@ -254,6 +254,11 @@ class SavedViewsMixin:
                     sigs[key] = new_sig
                 else:
                     sigs.pop(key, None)
+            elif not errored and not rows and self._lib_gen.get(key) == token:
+                # Emptied since the last load: drop the old rows, or the next open
+                # paints them again (and keeps them if that load fails).
+                cache.pop(key, None)
+                sigs.pop(key, None)
 
             def finalize():
                 if not current():

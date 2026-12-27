@@ -118,6 +118,10 @@ class DevicesViewMixin:
         # view is no longer mounted, stop the interval here so no further
         # devices() network call is issued (P3: the interval used to keep firing
         # after the view was left via _back_one_level).
+        # A modal on top hides the table from query_one: the view is still there,
+        # so keep the interval and try again on the next tick.
+        if len(getattr(self, "screen_stack", ())) > 1:
+            return
         try:
             self.query_one("#devices_table", DataTable)
         except NoMatches:

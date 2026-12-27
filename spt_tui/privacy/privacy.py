@@ -10,7 +10,8 @@ Everything lives in the data folder (``config.CACHE_DIR``) and the log folder
   (resume queue/position) and the scrobbles not sent yet.
 * ``logs``    — the log file and its rotated copies.
 * ``signin``  — the Spotify token, librespot's cached login and the private
-  secrets file (``secrets.json``, only used without a keyring). Passwords and
+  secrets file (``secrets.json``, only used without a keyring, with its
+  ``.bad`` copy and leftover temporaries). Passwords and
   keys stored in the system keyring stay there: remove them from each account's
   Settings page or with the keyring tool (``secret-tool clear service spt-tui``).
 
@@ -50,6 +51,8 @@ _PATTERNS: Dict[str, Tuple[str, ...]] = {
                 # Recently Played, and the migration's copy of the old library (it holds it too).
                 "recent_played_*.json*", "playlist_links.json", "local_library_*.json.pre-recent.bak"),
     "signin": (".cache_spotify_token", "librespot", "secrets.json",
+               # The unreadable copy SecretStore set aside and an interrupted write: passwords too.
+               "secrets.json.bad", ".secrets.*.tmp",
                os.path.join("soloist", "data")),
 }
 

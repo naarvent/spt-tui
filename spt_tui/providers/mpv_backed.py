@@ -413,17 +413,20 @@ class MpvBackedProvider(MpvQueueMixin, MpvOfflineMixin, Provider):
         with self._meta_lock:
             self._direct_to_watch.pop(direct, None)
         try:
-            entries = self._player.playlist_entries()
-            idx = next((i for i, e in enumerate(entries) if e.get("id") == entry_id), None)
-            if idx is None or not self._player.replace_entry(idx, watch, direct):
-                return
-            self._remap_queued(entry_id, idx)
-            entries = self._player.playlist_entries()
-            n = len(entries)
-            cur = next((i for i, e in enumerate(entries) if e.get("current")), None)
-            if cur is None or (n and cur == (idx + 1) % n and cur != idx):
-                self._player.play_index(idx)
-            self._queue_version += 1
+            # Under the queue lock, like _substitute: _prune_queue must not forget a
+            # queued entry between its new mpv id and _remap_queued.
+            with self._queue_lock:
+                entries = self._player.playlist_entries()
+                idx = next((i for i, e in enumerate(entries) if e.get("id") == entry_id), None)
+                if idx is None or not self._player.replace_entry(idx, watch, direct):
+                    return
+                self._remap_queued(entry_id, idx)
+                entries = self._player.playlist_entries()
+                n = len(entries)
+                cur = next((i for i, e in enumerate(entries) if e.get("current")), None)
+                if cur is None or (n and cur == (idx + 1) % n and cur != idx):
+                    self._player.play_index(idx)
+                self._queue_version += 1
         except Exception:
             logger.exception("%s: restoring the watch URL failed", self.name)
 

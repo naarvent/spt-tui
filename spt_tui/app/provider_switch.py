@@ -525,6 +525,14 @@ class ProviderSwitchMixin:
         self._lib_cache = {}
         self._local_queue = []
         self._play_context = None
+        # A Spotify queue edit still waiting to be applied belongs to the old
+        # provider: its timer must not rebuild it on the new one.
+        timer = getattr(self, "_spq_timer", None)
+        if timer is not None:
+            timer.stop()
+            self._spq_timer = None
+            self._spq_items = None
+            self._spq_editing = False
         # Invalidate in-flight playlist loads of the old provider.
         self._bump_playlists_gen()
         self._sync_seq = int(getattr(self, "_sync_seq", 0)) + 1

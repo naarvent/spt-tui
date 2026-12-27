@@ -1289,8 +1289,9 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             dev_id = self._resolve_device_id(table, event.row_key)
             if dev_id:
                 self._select_device(dev_id)
-                if dev_id != LOCAL_START_SENTINEL:      # that one may open a card: stay in Devices
-                    self._back_one_level()
+                if dev_id == LOCAL_START_SENTINEL:      # that one may open a card: stay in Devices
+                    return      # with the card up, query_one('#left_col') below raises
+                self._back_one_level()
 
             left_col = self.query_one('#left_col')
             try:

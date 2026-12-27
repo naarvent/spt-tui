@@ -29,7 +29,8 @@ CLIENT_NAME = "spt-tui"
 
 
 class NavidromeError(RuntimeError):
-    """A Subsonic call failed (the text is safe to show)."""
+    """A Subsonic call failed (the text is safe to show). ``code``: the server's, when it answered."""
+    code = None
 
 
 _VID_RE = re.compile(r"YouTube Music ([A-Za-z0-9_-]{6,})")
@@ -111,7 +112,9 @@ class NavidromeAPI:
             raise NavidromeError(_t("Navidrome request '{}' failed: {}", endpoint, "bad response"))
         if data.get("status") != "ok":
             err = data.get("error") or {}
-            raise NavidromeError(_t("Navidrome error {}: {}", err.get("code", "?"), err.get("message", "?")))
+            failure = NavidromeError(_t("Navidrome error {}: {}", err.get("code", "?"), err.get("message", "?")))
+            failure.code = err.get("code", "?")
+            raise failure
         return data
 
     # -- scanning ------------------------------------------------------- #
@@ -296,7 +299,9 @@ class NavidromeAPI:
             logger.debug("Navidrome playlist %s: no native list (%s), using Subsonic", playlist_id, exc)
         try:
             data = self.call("getPlaylist", {"id": playlist_id})
-        except NavidromeError:
+        except NavidromeError as exc:
+            if getattr(exc, "code", None) is None:
+                raise               # no answer from the server: not the same as "deleted" (would duplicate it)
             return None
         pl = data.get("playlist")
         if not isinstance(pl, dict):

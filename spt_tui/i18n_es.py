@@ -1089,6 +1089,8 @@ ES: Dict[str, str] = {
     # --- descargas ---
     "[b]Highlight a song to download it[/b] (o), or open a list and press O for all.":
         "[b]Resalta una canción para descargarla[/b] (o), o abre una lista y pulsa O para todas.",
+    "[b]Could not delete the offline copy:[/b] {}":
+        "[b]No se pudo borrar la copia sin conexión:[/b] {}",
     "[b]Offline copy deleted:[/b] {}":
         "[b]Copia sin conexión borrada:[/b] {}",
     "[b]Open a list of songs to download them all.[/b]":

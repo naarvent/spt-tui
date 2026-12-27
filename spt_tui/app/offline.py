@@ -171,8 +171,10 @@ class OfflineMixin:
         if self._is_offline(track):
             try:
                 self.spotify.remove_download(track["id"])
-            except Exception:
+            except Exception as exc:
                 logger.exception("removing an offline copy failed")
+                self._notify(_t("[b]Could not delete the offline copy:[/b] {}", rich_escape(str(exc))), warn=True)
+                return
             self._notify(_t("[b]Offline copy deleted:[/b] {}", rich_escape(track.get('name') or '')))
             self._repaint_offline_marks()
             return
