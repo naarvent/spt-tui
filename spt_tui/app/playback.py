@@ -849,7 +849,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         config.save_local_config(config.LOCAL_CFG)
         if not callable(apply):
             self._notify(unsupported_msg or _t("[b]Saved.[/b] The equalizer and the speed apply to YouTube Music, "
-                         "Subsonic and local files (Spotify plays on its own device)."), warn=True, seconds=7)
+                         "Subsonic, Jellyfin and local files (Spotify plays on its own device)."), warn=True, seconds=7)
             return False
         self._run_playback_call(apply)
         return True
@@ -862,7 +862,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         cur = audio_settings()["eq"]
         nxt = names[(names.index(cur) + 1) % len(names)] if cur in names else names[0]
         # On Spotify: say which preset was saved for the mpv providers (2026-11-26).
-        other = _t("[b]Equalizer:[/b] {}. It applies to YouTube Music, Subsonic and local files; "
+        other = _t("[b]Equalizer:[/b] {}. It applies to YouTube Music, Subsonic, Jellyfin and local files; "
                    "Spotify plays on its own device.", nxt)
         if self._set_audio_setting("eq_preset", nxt, other):
             self._notify(f"[b]Equalizer:[/b] {nxt}")

@@ -160,6 +160,8 @@ YouTube Music needs `yt-dlp` and `ytmusicapi`, and playing Spotify inside spt-tu
 
 ### Spotify and its rules
 
+[Privacy policy](PRIVACY.md) · [Terms of use](TERMS.md). Playing Spotify inside spt-tui uses [Spotify Soloist](https://developer.spotify.com/documentation/soloist) (Spotify's own player, your own API key) or librespot, whichever you choose.
+
 spt-tui talks to Spotify through its official Web API, with your own developer app. Its [Developer Policy](https://developer.spotify.com/policy) does not allow an app to be integrated with content from other services, *"including but not limited to song lyrics"*. That is why there are no lyrics while Spotify is playing, and why its songs do not appear next to other sources' in the search. Spotify's audio is never downloaded.
 
 **Why was this repository private for a while?** In December 2026 Spotify published new developer terms. Going through them, we saw that some of what spt-tui did was not allowed, lyrics above all. We hid the repository until that was fixed. The history starts at 1.2 because the earlier versions used parts of Spotify that are not meant for apps.

@@ -251,7 +251,7 @@ class SettingsMixin:
         self.eq_select.highlighted = names.index(st["eq"]) if st["eq"] in names else 0
         self.speed_input = Input(placeholder=f"{st['speed']:g}")
         mpv_note = "" if callable(getattr(getattr(self, "spotify", None), "apply_audio_settings", None)) \
-            else _t(" The active provider plays on its own device: these apply to YouTube Music, Subsonic and local files.")
+            else _t(" The active provider plays on its own device: these apply to YouTube Music, Subsonic, Jellyfin and local files.")
         return [section("Equalizer and speed"),
                 Static("Ten-band equalizer preset (bars: " + " ".join(
                     f"{f // 1000}k" if f >= 1000 else str(f) for f in EQ_BANDS) + " Hz). "

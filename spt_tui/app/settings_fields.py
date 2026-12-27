@@ -129,7 +129,7 @@ class SettingsFieldsMixin:
                 *self._settings_field('Crossfade', self.crossfade_input,
                                       f'Seconds the end of a song overlaps the next one, 0-12 (0 = off, '
                                       f'the default). Recommended: 4-8. Providers that play through mpv '
-                                      f'(YouTube Music, Subsonic, local files); Spotify has its own in the '
+                                      f'(YouTube Music, Subsonic, Jellyfin, local files); Spotify has its own in the '
                                       f'Spotify app. Current: {self._crossfade_current()} s.'),
 
                 # Session resume

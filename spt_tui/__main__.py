@@ -15,7 +15,7 @@ LOG_LEVELS = ("debug", "info", "warning", "error")
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="spt", description=_t("Terminal music client (Spotify, YouTube Music, Subsonic, local files)."))
+        prog="spt", description=_t("Terminal music client (Spotify, YouTube Music, Subsonic, Jellyfin, local files)."))
     p.add_argument("-V", "--version", action="store_true", help="print the version and exit")
     p.add_argument("-p", "--provider", choices=PROVIDERS,
                    help="music source for this run (overrides the saved one)")

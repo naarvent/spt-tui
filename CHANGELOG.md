@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
+## [Unreleased]
+
+### Read this first
+- **Spotify asks you to authorize again** (a new permission, to copy a playlist's cover) and to accept the terms of use and privacy policy.
+- Spotify's new Developer Terms apply from 7 January 2027; this version follows them.
+
+### Added
+- **Spotify Soloist**, Spotify's own headless player, as the local device. Choose it or librespot in Settings › Third-party tools. Install it from the app (download, download page or your own copy) with your own API key.
+- **Copy somebody else's playlist** into a private playlist of yours (`C`), with its cover, and sync it by hand or at start.
+- **Open in Spotify** (`Z`), and "Spotify" in the player bar.
+- **Disconnect Spotify** in Settings › Privacy: token, logins, caches and listening history.
+- [Privacy policy](PRIVACY.md) and [terms of use](TERMS.md).
+
+### Changed
+- Only your own playlists can be exported or imported into another service (collaborative ones of other people no longer).
+- What the caches keep of Spotify expires after 30 days.
+
+### Fixed
+- A sign-in older than six months asks you to sign in again instead of failing.
+- Jellyfin was missing from several texts.
+
 ## [v1.2.0] - 2026-12-26
 
 There was no 1.1: this version holds everything since 1.0.1.

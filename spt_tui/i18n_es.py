@@ -267,10 +267,10 @@ ES: Dict[str, str] = {
     "Source": "Origen",
     "Crossfade": "Fundido",
     "Seconds the end of a song overlaps the next one, 0-12 (0 = off, the default). Recommended: 4-8. "
-    "Providers that play through mpv (YouTube Music, Subsonic, local files); Spotify has its own in the "
+    "Providers that play through mpv (YouTube Music, Subsonic, Jellyfin, local files); Spotify has its own in the "
     "Spotify app. Current: {} s.":
         "Segundos que el final de una canción se solapa con la siguiente, 0-12 (0 = desactivado, por defecto). "
-        "Recomendado: 4-8. Proveedores que suenan con mpv (YouTube Music, Subsonic, archivos locales); Spotify "
+        "Recomendado: 4-8. Proveedores que suenan con mpv (YouTube Music, Subsonic, Jellyfin, archivos locales); Spotify "
         "tiene el suyo en la app de Spotify. Actual: {} s.",
     "[b]Invalid crossfade.[/b] Use whole seconds between {} and {} (0 = off).":
         "[b]Fundido no válido.[/b] Usa segundos enteros entre {} y {} (0 = desactivado).",
@@ -628,7 +628,7 @@ ES: Dict[str, str] = {
     "Listening stats: your local history, top tracks and artists":
         "Estadísticas de escucha: tu historial local, canciones y artistas más escuchados",
     "Devices (transfer playback)": "Dispositivos (transferir la reproducción)",
-    "Server Library (Subsonic): next view": "Biblioteca del servidor (Subsonic): siguiente vista",
+    "Server Library: next view": "Biblioteca del servidor: siguiente vista",
     "Like / unlike · save or follow an album, artist, playlist":
         "Me gusta / quitar · guardar o seguir un álbum, artista o playlist",
     "Add the track (or a whole album / playlist) to a playlist":
@@ -697,8 +697,8 @@ ES: Dict[str, str] = {
         "Parando: {}",
     "Open Send to Navidrome: upload songs and import playlists (WebDAV)":
         "Abrir Enviar a Navidrome: subir canciones e importar playlists (WebDAV)",
-    "Music provider: Spotify, YouTube Music, Subsonic, local files":
-        "Proveedor de música: Spotify, YouTube Music, Subsonic, archivos locales",
+    "Music provider: Spotify, YouTube Music, Subsonic, Jellyfin, local files":
+        "Proveedor de música: Spotify, YouTube Music, Subsonic, Jellyfin, archivos locales",
     "Change the keys (key editor)": "Cambiar las teclas (editor de teclas)",
     "This help": "Esta ayuda",
     "Cycle focus: Search, Help, Library, Playlists, content": "Mover el foco: Buscar, Ayuda, Biblioteca, Playlists, contenido",
@@ -712,8 +712,8 @@ ES: Dict[str, str] = {
         "Sin prefijo los resultados se abren en cuatro paneles: elige uno, Enter entra en él y ← / → vuelve a salir",
 
     # --- __main__.py ---
-    "Terminal music client (Spotify, YouTube Music, Subsonic, local files).":
-        "Cliente de música para terminal (Spotify, YouTube Music, Subsonic, archivos locales).",
+    "Terminal music client (Spotify, YouTube Music, Subsonic, Jellyfin, local files).":
+        "Cliente de música para terminal (Spotify, YouTube Music, Subsonic, Jellyfin, archivos locales).",
 
     # --- app: núcleo, ajustes guardados, crear/borrar playlists ---
     "in a private file (secrets.json, only you can read it: there is no system keyring here)":
@@ -1131,7 +1131,7 @@ ES: Dict[str, str] = {
         "Sin conexión: reintentando en segundo plano",
     "[b]Volume restored to {}%[/b]":
         "[b]Volumen restaurado al {}%[/b]",
-    "[b]Saved.[/b] The equalizer and the speed apply to YouTube Music, Subsonic and local files "
+    "[b]Saved.[/b] The equalizer and the speed apply to YouTube Music, Subsonic, Jellyfin and local files "
     "(Spotify plays on its own device).":
         "[b]Guardado.[/b] El ecualizador y la velocidad se aplican a YouTube Music, Subsonic y archivos "
         "locales (Spotify suena en su propio dispositivo).",
@@ -3304,7 +3304,7 @@ ES: Dict[str, str] = {
     "Spotify refused it ({}).": "Spotify lo rechazó ({}).",
     "✦ What's new in {}": "✦ Novedades de la {}",
     "↑↓ PgUp PgDn scroll · Esc close": "↑↓ RePág AvPág desplazan · Esc cierra",
-    "[b]Equalizer:[/b] {}. It applies to YouTube Music, Subsonic and local files; Spotify plays on its own device.":
+    "[b]Equalizer:[/b] {}. It applies to YouTube Music, Subsonic, Jellyfin and local files; Spotify plays on its own device.":
         "[b]Ecualizador:[/b] {}. Se aplica en YouTube Music, Subsonic y archivos locales; Spotify suena en su propio dispositivo.",
     "[b]Import from Spotify:[/b] reading your Spotify library (read-only)…":
         "[b]Importar desde Spotify:[/b] leyendo tu biblioteca de Spotify (solo lectura)…",

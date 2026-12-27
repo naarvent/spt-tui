@@ -87,7 +87,7 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("toggle_cover", "i", "Cover", "Cover art of what is playing, full panel", S_VIEWS),
     KeyDef("show_stats", "y", "Stats", "Listening stats: your local history, top tracks and artists", S_VIEWS, show=False),
     KeyDef("manage_devices", "d", "Devices", "Devices (transfer playback)", S_VIEWS),
-    KeyDef("server_browse", "b", "Server browse", "Server Library (Subsonic): next view", S_VIEWS),
+    KeyDef("server_browse", "b", "Server browse", "Server Library: next view", S_VIEWS),
     # --- Library & playlists -------------------------------------------------
     KeyDef("toggle_favorite", "f", "Favorite", "Like / unlike · save or follow an album, artist, playlist", S_LIB),
     KeyDef("add_to_playlist", "ctrl+shift+p", "Add to Playlist", "Add the track (or a whole album / playlist) to a playlist", S_LIB),
@@ -108,7 +108,7 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("review_match", "g", "Check match", "Check how the highlighted song was matched when imported from Spotify (search again, choose another)", S_LIB, show=False),
     # --- App ----------------------------------------------------------------
     KeyDef("cancel_job", "ctrl+x", "Cancel job", "Cancel the running import / upload to Navidrome (what is done stays)", S_APP, show=False),
-    KeyDef("choose_provider", "P", "Provider", "Music provider: Spotify, YouTube Music, Subsonic, local files", S_APP),
+    KeyDef("choose_provider", "P", "Provider", "Music provider: Spotify, YouTube Music, Subsonic, Jellyfin, local files", S_APP),
     KeyDef("edit_keys", "ctrl+k", "Keys", "Change the keys (key editor)", S_APP, show=False),
     KeyDef("prompt_settings", "<", "Settings", "Settings", S_APP),
     KeyDef("help", "?,f1", "Help", "This help", S_APP),
