@@ -225,6 +225,9 @@ class TrackEditMixin:
                     # Before the reopen below, or it would paint the cached rows
                     # and the deleted track would flash back on screen.
                     self._invalidate_playlist_cache(pl_id)
+                    self._last_removed = (pl_id, candidates[0] if str(candidates[0]).startswith("spotify:")
+                                          else candidates[1],
+                                          position if isinstance(position, int) and position >= 0 else None)
                     try:
                         if pdata:
                             self.call_from_thread(reopen)

@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Tuple
 from textual.app import ComposeResult
 from textual.containers import Container, Vertical
 from textual.widgets import Header, Footer, Input, Static, ListView, ListItem, Label, DataTable
+from .tour import offer_tour_once
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 from rich.text import Text
 
@@ -575,6 +576,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             # Optional: refresh the playlists imported from the user's Spotify account.
             self.set_timer(self.SYNC_DELAY_S, lambda: threading.Thread(
                 target=self._sync_spotify_playlists, name="spt-spotify-sync", daemon=True).start())
+            self.call_after_refresh(lambda: offer_tour_once(self))
             self.set_timer(self.SYNC_DELAY_S, lambda: threading.Thread(
                 target=self._sync_playlist_copies, name="spt-copies-sync", daemon=True).start())
         except Exception:

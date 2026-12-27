@@ -2819,6 +2819,50 @@ ES: Dict[str, str] = {
         'La música se parará en {} min.',
     'Sleep timer: paused.':
         'Temporizador: en pausa.',
+    '[b]Highlight one of your Spotify playlists[/b] to check it.':
+        '[b]Resalta una de tus playlists de Spotify[/b] para revisarla.',
+    '[b]Checking…[/b]':
+        '[b]Revisando…[/b]',
+    'Only your own playlists can be checked.':
+        'Solo se pueden revisar tus playlists.',
+    '[b]Removed {} repeats.[/b] Copy of how it was: {}':
+        '[b]Quitadas {} repetidas.[/b] Copia de cómo estaba: {}',
+    '{} repeated songs, {} unavailable.':
+        '{} canciones repetidas, {} no disponibles.',
+    'Press the key again to remove the repeats.':
+        'Pulsa otra vez para quitar las repetidas.',
+    '[b]Check failed:[/b] {}':
+        '[b]La revisión falló:[/b] {}',
+    'Nothing to put back.':
+        'No hay nada que recuperar.',
+    '[b]Put back[/b] into the playlist.':
+        '[b]Devuelta[/b] a la playlist.',
+    '[b]Could not put it back.[/b]':
+        '[b]No se pudo devolver.[/b]',
+    'Check playlist':
+        'Revisar playlist',
+    'Repeated and unavailable songs of your playlist (again: remove the repeats)':
+        'Repetidas y no disponibles de tu playlist (otra vez: quitar las repetidas)',
+    'Undo remove':
+        'Deshacer quitar',
+    'Put back the last song removed from a playlist':
+        'Devolver la última canción quitada de una playlist',
+    'Mini mode':
+        'Modo mini',
+    'Only the player bar':
+        'Solo la barra de reproducción',
+    'Quick tour':
+        'Tutorial rápido',
+    'The basics in four steps':
+        'Lo básico en cuatro pasos',
+    'Move with Tab and the arrows; Enter opens or plays. Esc goes back.':
+        'Muévete con Tab y las flechas; Enter abre o reproduce. Esc vuelve.',
+    'Space play / pause, n and p next and previous, d devices, T sleep timer.':
+        'Espacio reproduce o pausa, n y p siguiente y anterior, d dispositivos, T temporizador.',
+    'Type in Search. f likes a song, F saves it to a playlist.':
+        'Escribe en Buscar. f marca como favorita, F la guarda en una playlist.',
+    'P changes the music source. < opens Settings, ? shows every key, Ctrl+P finds any action.':
+        'P cambia la fuente de música. < abre Ajustes, ? enseña todas las teclas, Ctrl+P busca cualquier acción.',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":

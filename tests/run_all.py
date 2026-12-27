@@ -80,6 +80,7 @@ def run_one(name: str, timeout: int, cov: bool = False):
     env["SPT_KEYRING"] = "off"          # never the user's real keyring
     env["SPT_YTDLP_CHECK"] = "off"      # no daily GitHub request for the newest yt-dlp
     env.setdefault("SPT_CONSENT", "ytmusic,youtube_downloads,librespot,youtube_to_server,spotify_terms")
+    env.setdefault("SPT_NO_TOUR", "1")
     env.setdefault("SPT_LOCAL_PLAYER_KIND", "librespot")     # third-party tools as if accepted (consent.py)
     env["SPT_UPDATE_CHECK"] = "off"     # nor for a new spt-tui release
     env["SPT_LANG"] = "en"

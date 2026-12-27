@@ -8,6 +8,7 @@ from textual.app import SystemCommand
 from ..config import logger
 from ..i18n import t as _t
 from ..ui.keymap import KEYS
+from .tour import TourScreen
 
 SLEEP_STEPS = (15, 30, 60, 90, 0)       # minutes; 0 = off
 SLEEP_CHOOSE_S = 4.0                    # pressed again within this: the next step
@@ -16,11 +17,21 @@ SLEEP_CHOOSE_S = 4.0                    # pressed again within this: the next st
 class ExtrasMixin:
     def get_system_commands(self, screen):
         yield from super().get_system_commands(screen)
+        yield SystemCommand(_t("Quick tour"), _t("The basics in four steps"), self.action_quick_tour)
         for kd in KEYS:
             if kd.fixed:
                 continue
-            yield SystemCommand(_t(kd.label), _t(kd.description),
+            yield SystemCommand(_t(kd.label), _t(kd.help),
                                 lambda action=kd.action: self.run_worker(self.run_action(action)))
+
+    def action_mini_mode(self) -> None:
+        self._mini = not getattr(self, "_mini", False)
+        for selector in ("#top_bar", "#left_col", "#right"):
+            for widget in self.screen_stack[0].query(selector):
+                widget.display = not self._mini
+
+    def action_quick_tour(self) -> None:
+        self.push_screen(TourScreen())
 
     def action_sleep_timer(self) -> None:
         now = time.monotonic()

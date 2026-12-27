@@ -54,6 +54,7 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("refresh", "ctrl+r", "Refresh", "Reload the open view", S_NAV),
     # --- Playback -----------------------------------------------------------
     KeyDef("play_pause", "space", "Play/Pause", "Play / pause", S_PLAY),
+    KeyDef("mini_mode", "V", "Mini mode", "Only the player bar", S_PLAY),
     KeyDef("sleep_timer", "T", "Sleep timer", "Stop the music after 15, 30, 60 or 90 minutes", S_PLAY),
     KeyDef("next", "n", "Next", "Next track", S_PLAY),
     KeyDef("prev_logic", "p", "Prev/Restart", "Previous track (restarts the current one first)", S_PLAY),
@@ -94,6 +95,8 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("add_to_playlist", "ctrl+shift+p", "Add to Playlist", "Add the track (or a whole album / playlist) to a playlist", S_LIB),
     KeyDef("save_to_playlist", "F", "Save to…", "Save the song playing (or the highlighted one) to a playlist you choose", S_LIB),
     KeyDef("copy_playlist", "C", "Copy / sync", "Copy somebody else's playlist into a private one of yours, or bring a copy up to date", S_LIB),
+    KeyDef("check_playlist", "D", "Check playlist", "Repeated and unavailable songs of your playlist (again: remove the repeats)", S_LIB),
+    KeyDef("undo_remove", "U", "Undo remove", "Put back the last song removed from a playlist", S_LIB),
     KeyDef("open_in_spotify", "Z", "Open in Spotify", "Open the highlighted item (or the song playing) in Spotify", S_LIB),
     KeyDef("toggle_multi_add", "ctrl+l", "Multi-Add", "Multi-Add: mark songs of the list (Enter, Shift+↑↓, a, i, u) and add them to a playlist", S_LIB),
     KeyDef("sort_playlist", "s", "Sort", "Sort the open list (next column)", S_LIB),

@@ -24,6 +24,7 @@ from .spotify_import_view import SpotifyImportMixin
 from .match_review import MatchReviewMixin
 from .consent_card import ConsentMixin
 from .extras import ExtrasMixin
+from .playlist_care import PlaylistCareMixin
 from .radio import RadioMixin
 from .offline import OfflineMixin
 from .server_library import ServerLibraryMixin
@@ -154,6 +155,7 @@ class SptPy(
     MatchReviewMixin,
     ConsentMixin,
     ExtrasMixin,
+    PlaylistCareMixin,
     RadioMixin,
     OfflineMixin,
     ServerLibraryMixin,
