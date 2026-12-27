@@ -2675,6 +2675,10 @@ ES: Dict[str, str] = {
         'Borrar los registros (logs)',
     'Sign out: delete the Spotify token and saved logins':
         'Cerrar sesión: borrar el token de Spotify y los inicios de sesión guardados',
+    'Disconnect Spotify: delete its token, saved logins, caches and listening history':
+        'Desconectar Spotify: borrar su token, los inicios de sesión, las cachés y el historial',
+    'Your Spotify sign-in has expired: sign in again from the app.':
+        'La sesión de Spotify ha caducado: inicia sesión otra vez desde la app.',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":

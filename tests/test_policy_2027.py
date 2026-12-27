@@ -1,0 +1,55 @@
+"""Spotify's 2027 rules: a dead refresh token is dropped, never retried, and "Disconnect" deletes it all."""
+import os
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from spotipy.oauth2 import SpotifyOauthError
+
+from spt_tui.app.updates_privacy import _groups_of
+from spt_tui.privacy import privacy
+from spt_tui.providers import spotify as sp
+
+results = []
+
+
+def check(name, ok):
+    results.append(ok)
+    print(("ok   " if ok else "FAIL ") + name)
+
+
+class Dead:
+    calls = 0
+
+    def me(self):
+        Dead.calls += 1
+        raise SpotifyOauthError("refused", error="invalid_grant")
+
+    def other(self):
+        raise SpotifyOauthError("refused", error="invalid_client")
+
+
+with tempfile.TemporaryDirectory() as d:
+    sp.CACHE_PATH = os.path.join(d, "token")
+    open(sp.CACHE_PATH, "w").write("{}")
+    proxy = sp._SpotifyProxy(Dead())
+    try:
+        proxy.other()
+        check("other oauth errors pass through", False)
+    except SpotifyOauthError:
+        check("other oauth errors pass through, token kept", os.path.exists(sp.CACHE_PATH))
+    try:
+        proxy.me()
+        check("invalid_grant asks for a sign-in", False)
+    except sp.SignInRequiredError:
+        check("invalid_grant asks for a sign-in", True)
+    check("the dead token is deleted", not os.path.exists(sp.CACHE_PATH))
+    check("it was not retried", Dead.calls == 1)
+
+check("disconnect = sign-in, caches and history", _groups_of("disconnect") == ("signin", "caches", "history"))
+check("all = every group", _groups_of("all") == tuple(privacy.GROUPS))
+check("a single row stays single", _groups_of("logs") == ("logs",))
+
+print(f"{sum(results)}/{len(results)} checks passed")
+sys.exit(0 if all(results) else 1)

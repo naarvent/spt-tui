@@ -335,6 +335,25 @@ def _is_limit_error(exc: BaseException) -> bool:
     return getattr(exc, "http_status", None) == 400 and "limit" in str(exc).lower()
 
 
+# Refresh tokens die 6 months after the user authorized the app (Spotify, 2026-06-18).
+SIGN_IN_EXPIRED = "Your Spotify sign-in has expired: sign in again from the app."
+
+
+def drop_revoked_token(exc) -> bool:
+    """A refresh refused with ``invalid_grant``: the token is dead for good, so it is
+    deleted (never retried) and the next start goes through the sign-in."""
+    if getattr(exc, "error", None) != "invalid_grant":
+        return False
+    try:
+        os.remove(CACHE_PATH)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        logger.warning("spotify: could not delete the expired token", exc_info=True)
+    logger.info("spotify: the refresh token was refused (invalid_grant); sign-in needed")
+    return True
+
+
 class _SpotifyProxy:
     def __init__(self, sp, rate_limiter: Optional[RateLimiter] = None):
         self._sp = sp
@@ -412,6 +431,8 @@ class _SpotifyProxy:
                         note_rate_limited(exc)
                         if quota:
                             raise QuotaExceededError(_t(QUOTA_MESSAGE)) from exc
+                    if drop_revoked_token(exc):
+                        raise SignInRequiredError(_t(SIGN_IN_EXPIRED)) from exc
                     raise
                 _note_call_ok()
                 if name in _MUTATING:
@@ -594,8 +615,9 @@ class SpotifyProvider(SpotifyFeedMixin, Provider):
                                 logger.debug("SpotifyClient.ensure: token expired, attempting refresh using refresh_token")
                                 self._auth_manager.refresh_access_token(refresh_token)
                                 logger.debug("SpotifyClient.ensure: token refreshed successfully")
-                        except Exception:
-                            logger.exception("SpotifyClient.ensure: refresh_access_token failed")
+                        except Exception as exc:
+                            if not drop_revoked_token(exc):
+                                logger.exception("SpotifyClient.ensure: refresh_access_token failed")
 
                 except Exception:
                     logger.exception("SpotifyClient.ensure: error checking/refreshing cached token")

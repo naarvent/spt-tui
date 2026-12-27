@@ -21,11 +21,21 @@ from .form_lists import FormOptionList
 from .settings_view import section
 
 PRIVACY_CONFIRM_S = 6.0
+
+
+def _groups_of(gid: str) -> tuple:
+    """The privacy groups a row of the list deletes."""
+    from ..privacy import privacy
+    if gid == "all":
+        return tuple(privacy.GROUPS)
+    return ("signin", "caches", "history") if gid == "disconnect" else (gid,)
+
 _PRIVACY_CHOICES = (
     ("caches", "Delete caches (covers, lyrics, playlist caches, and Import from Spotify's matches and answers)"),
     ("history", "Delete listening history, recently played, saved sessions and unsent scrobbles"),
     ("logs", "Delete the logs"),
     ("signin", "Sign out: delete the Spotify token and saved logins"),
+    ("disconnect", "Disconnect Spotify: delete its token, saved logins, caches and listening history"),
     ("all", "Delete all of the above"),
 )
 
@@ -208,8 +218,9 @@ class UpdatesPrivacyMixin:
             logger.debug("privacy inventory failed", exc_info=True)
         rows = []
         for gid, label in _PRIVACY_CHOICES:
-            n, size = inv.get(gid, (0, 0)) if gid != "all" else (
-                sum(v[0] for v in inv.values()), sum(v[1] for v in inv.values()))
+            members = _groups_of(gid)
+            n = sum(inv.get(g, (0, 0))[0] for g in members)
+            size = sum(inv.get(g, (0, 0))[1] for g in members)
             rows.append((gid, _t(label), config.format_size(size)))
         # The size first, right-aligned in its own column: the labels are long
         # and wrap on a narrow page, a size at their end then landed anywhere.
@@ -667,7 +678,7 @@ class UpdatesPrivacyMixin:
                 _status(status, _t("Press Enter again to delete. Anything else cancels."))
             return
         self._privacy_armed = None
-        groups = privacy.GROUPS if gid == "all" else (gid,)
+        groups = _groups_of(gid)
         removed, errors = privacy.clear(groups)
         if "history" in groups or gid == "all":
             for attr in ("_history_cache", "_stats_cache"):
