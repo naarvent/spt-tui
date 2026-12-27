@@ -18,14 +18,23 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - **Open in Spotify** (`Z`), and "Spotify" in the player bar.
 - **Disconnect Spotify** in Settings › Privacy: token, logins, caches and listening history.
 - [Privacy policy](PRIVACY.md) and [terms of use](TERMS.md).
+- **Playlist care:** check your playlist for repeated and unavailable songs and remove the repeats (`D`); undo the last removal (`U`).
+- **Sleep timer** (`T`), **mini mode** (`V`), **command palette** (`Ctrl+P`) and a short optional **tour**.
+- **Terminal commands:** `spt now` (`--waybar` for a Waybar module), `next`, `prev`, `toggle`, `doctor`, `backup`, `theme import`.
+- Importable themes (examples in `themes/`).
 
 ### Changed
 - Only your own playlists can be exported or imported into another service (collaborative ones of other people no longer).
 - What the caches keep of Spotify expires after 30 days.
+- Fewer requests to Spotify (it asks less often when nothing is playing).
 
 ### Fixed
 - A sign-in older than six months asks you to sign in again instead of failing.
 - Jellyfin was missing from several texts.
+- Uploading to Navidrome/WebDAV never overwrites a file of yours with the same name, and a server that does not answer no longer gets a second copy of a playlist.
+- Switching source during an import could stop the wrong player or send queued songs to the new source.
+- "Delete data" also removes leftover copies of the password file.
+- Smaller fixes: saved singles, the Devices screen, emptied saved lists, offline copies.
 
 ## [v1.2.0] - 2026-12-26
 

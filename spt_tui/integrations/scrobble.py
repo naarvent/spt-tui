@@ -176,6 +176,8 @@ class ListenBrainzClient:
             r = self._http().get(f"{self._root}/1/validate-token", headers=self._headers(),
                                  timeout=self._timeout)
             data = r.json() if r.content else {}
+            if not isinstance(data, dict):
+                data = {}              # a proxy's JSON that is not ListenBrainz's
         except Exception as exc:
             return False, _t("could not reach ListenBrainz ({})", type(exc).__name__)
         if r.status_code == 200 and data.get("valid"):

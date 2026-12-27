@@ -204,7 +204,12 @@ class CavaProcess:
                         self.frames_read += 1
         except Exception:
             pass
-        if proc.poll() is None:
+        try:
+            # EOF can come before the exit status is there: poll() then said None
+            # and the reason («cava exited (1)») was lost.
+            if proc.poll() is None:
+                proc.wait(timeout=1.0)
+        except Exception:
             return
         # No SIGKILL on Windows: getattr, or the reader thread died here (D20).
         quiet = (0, -signal.SIGTERM, -getattr(signal, "SIGKILL", 9))

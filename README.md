@@ -127,6 +127,16 @@ spt --help
 
 **Leaving Spotify, or using both?** *Import from Spotify* brings your own playlists over, also from a Free account. [How it works](https://github.com/naarvent/spt-tui/wiki/Spotify-Data-Export).
 
+### From a terminal or a status bar
+
+`spt now`, `spt next`, `spt prev`, `spt toggle` control the running app (Linux, needs `playerctl`); `spt doctor` checks the setup, `spt backup [folder]` saves your playlists and `spt theme import FILE.json` loads a theme.
+
+Waybar module:
+
+```json
+"custom/spt": { "exec": "spt now --waybar", "return-type": "json", "interval": 5, "on-click": "spt toggle" }
+```
+
 ## Configuration
 
 Everything is in Settings (`<`), and the keys in `Ctrl+K`. It is saved in `spt_config.json`, inside the [data folder](https://github.com/naarvent/spt-tui/wiki/Installation#data-folder). You can also edit it by hand with spt-tui closed. What you leave out keeps its default:

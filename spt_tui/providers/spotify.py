@@ -795,13 +795,14 @@ class SpotifyProvider(SpotifyFeedMixin, Provider):
             # PKCE setup: there is no app-only token, the user's client does it.
             return self.ensure()
         if self.sp_app is None:
-            self.sp_app = _Spotify(
-                auth_manager=client_credentials_manager(), **SPOTIPY_KW
-            )
+            # Built in a local, as in ensure(): another thread must not get the client
+            # without the rate limiter and the 429 handling.
+            client = _Spotify(auth_manager=client_credentials_manager(), **SPOTIPY_KW)
             try:
-                self.sp_app = _SpotifyProxy(self.sp_app, self._rate_limiter)
+                client = _SpotifyProxy(client, self._rate_limiter)
             except Exception:
                 pass
+            self.sp_app = client
         return self.sp_app
 
     def search(self, query: str, kind: str = "track", limit: int = 10, offset: int = 0) -> dict:
