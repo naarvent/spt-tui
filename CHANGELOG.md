@@ -29,6 +29,9 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - Fewer requests to Spotify (it asks less often when nothing is playing).
 
 ### Fixed
+- **Memory** no longer grows while you browse (about 60 MB a minute before).
+- Reopening a playlist or library view that is already loaded is immediate.
+- Large local playlists open faster, and mpv uses about 10 MB less.
 - A sign-in older than six months asks you to sign in again instead of failing.
 - Jellyfin was missing from several texts.
 - Uploading to Navidrome/WebDAV never overwrites a file of yours with the same name, and a server that does not answer no longer gets a second copy of a playlist.
