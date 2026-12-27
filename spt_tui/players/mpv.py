@@ -509,6 +509,12 @@ class MpvPlayer:
         p = self._proc
         return p is not None and p.poll() is None
 
+    # mpv's own scripts for its window (--no-video: there is none), about 10 MB.
+    # The user's scripts and auto profiles still load.
+    LEAN_OPTIONS = ("--osc=no", "--load-osd-console=no", "--load-stats-overlay=no", "--load-select=no",
+                    "--load-positioning=no", "--load-commands=no", "--load-context-menu=no")
+    _lean = True          # False once an mpv that lacks one of them refused to start
+
     def _argv(self, binary: str) -> List[str]:
         # --ytdl-raw-options=no-playlist=: a watch URL is one track; mpv must
         # never expand it into a list and play on by itself. --keep-open=no:
@@ -517,6 +523,7 @@ class MpvPlayer:
                 "--force-window=no", "--audio-display=no", "--keep-open=no",
                 "--ytdl-raw-options=no-playlist=",
                 f"--volume={self._volume}",
+                *(self.LEAN_OPTIONS if self._lean else ()),
                 f"--input-ipc-server={self._socket_path}", *self._extra_args]
         from ..system import platform_support as plat
         if plat.is_macos() or plat.is_windows():
@@ -591,6 +598,12 @@ class MpvPlayer:
                 if self._proc is not None and self._proc.poll() is not None:
                     # It may have died before opening its log FIFO (L1-6).
                     _release_log_relay(getattr(self, "_log_relay", None))
+                    if self._lean:
+                        # An option this mpv does not know is fatal: start without them.
+                        self._lean = False
+                        self._proc = None
+                        logger.warning("mpv exited during startup: retrying without LEAN_OPTIONS")
+                        return self.start()
                     raise MpvError(_t("mpv exited during startup"))
                 try:
                     self._sock = self._connect(self._socket_path)
