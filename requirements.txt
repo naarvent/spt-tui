@@ -18,3 +18,4 @@ winrt-Windows.Storage.Streams>=2.0; sys_platform == 'win32'
 keyring>=24; sys_platform == 'darwin' or sys_platform == 'win32'
 pyobjc-framework-MediaPlayer>=10.0; sys_platform == 'darwin'
 pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'
+urllib3>=1.26
