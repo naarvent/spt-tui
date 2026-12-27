@@ -280,6 +280,12 @@ def child(provider: str, browse: int, out: str, started: float) -> None:
                 await timed("view_" + label, lambda item=item: app._open_library_item(item),
                             lambda fresh: fresh() and app._right_view[0] == kind)
                 await asyncio.sleep(2)
+            # reopen a playlist that was left fully loaded (its cached copy)
+            await timed("open_again", lambda: app._open_playlist_table(lists[0]), lambda fresh: fresh(SONGS))
+            app._open_library_item("Recently Played")
+            await asyncio.sleep(2)
+            await timed("reopen_cached", lambda: app._open_playlist_table(lists[0]), lambda fresh: fresh())
+            await asyncio.sleep(3)
             mem("views")
 
             # browse for a while: every view, over and over
