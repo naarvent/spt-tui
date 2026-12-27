@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import threading
 from textual.widgets import DataTable
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 
 _FAV_GUARD_INIT = threading.Lock()
@@ -75,7 +75,7 @@ class FavoritesMixin:
                 _t("[b]Couldn't check the current state[/b] — nothing changed, try again in a moment."),
                 warn=True))
         except Exception:
-            logger.debug("_warn_state_unknown: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _fav_lock_for(self, rid):
         """Return a per-id lock so favourite read-modify-write on the SAME item
@@ -106,7 +106,7 @@ class FavoritesMixin:
             try:
                 self._revalidate_saved_column(table, max_rows=200)
             except Exception:
-                logger.debug("_revalidate_saved_if_search: ignored exception", exc_info=True)
+                warn_ignored()
 
     def _rows_for_track(self, table, tid):
         """Current row indices of track ``tid`` in ``table`` (row_to_id first,
@@ -153,7 +153,7 @@ class FavoritesMixin:
                     try:
                         self.call_from_thread(lambda: self._notify(_t('[b]Could not update Liked Songs[/b]'), warn=True))
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
                     return
                 # The Queue view's 60 s heart cache must learn it too, or its next
                 # 5 s refresh paints the old heart back (L3-3).
@@ -173,9 +173,9 @@ class FavoritesMixin:
                             for r in self._rows_for_track(table, tid):
                                 table._liked_map[r] = new_liked
                                 try: self._set_heart_icon(table, r, new_liked)
-                                except Exception: logger.debug("paint: ignored exception", exc_info=True)
+                                except Exception: warn_ignored()
                         try: self._sync_liked_state_across_tables(tid, new_liked)
-                        except Exception: logger.debug("paint: ignored exception", exc_info=True)
+                        except Exception: warn_ignored()
                         self._notify(_t("[b]{} Liked Songs[/b]", (_t('Added to') if new_liked else _t('Removed from'))))
                     except Exception:
                         logger.exception('paint after toggle favorite failed')
@@ -226,13 +226,13 @@ class FavoritesMixin:
                     try:
                         self.call_from_thread(lambda: self._notify(_t("[b]Could not update {}[/b]", label), warn=True))
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
                     return
                 try:
                     self.call_from_thread(lambda: (self._notify(f"[b]{_t('Saved') if new else _t('Removed from')} {_t(label)}[/b]"),
                                                    self._paint_saved_rows(table, item_id, new)))
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 try:
                     # On the UI thread, as every view opening (L3-12): the view
                     # counters / _right_view were written from this worker, and
@@ -243,7 +243,7 @@ class FavoritesMixin:
                             self._reopen_late(mark, refresh_fn)
                     self.call_from_thread(refresh)
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 # P6: revalidate the search saved-column only after success.
                 self._revalidate_saved_if_search(table)
             except Exception:
@@ -274,13 +274,13 @@ class FavoritesMixin:
                     try:
                         self.call_from_thread(lambda: self._notify(_t('[b]Could not update Artist follow[/b]'), warn=True))
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
                     return
                 try:
                     self.call_from_thread(lambda: (self._notify(_t("[b]{} Artist[/b]", (_t('Followed') if new else _t('Unfollowed')))),
                                                    self._paint_saved_rows(table, aid, new)))
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 try:
                     def refresh():
                         rv = getattr(self, '_right_view', None)
@@ -288,7 +288,7 @@ class FavoritesMixin:
                             self._reopen_late(mark, self._open_saved_artists)
                     self.call_from_thread(refresh)       # L3-12
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 # P6: revalidate the search saved-column only after success.
                 self._revalidate_saved_if_search(table)
             except Exception:
@@ -342,7 +342,7 @@ class FavoritesMixin:
                     try:
                         self.call_from_thread(lambda: self._notify(_t('[b]Could not update Playlists[/b]'), warn=True))
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
                     return
                 new = not was
 
@@ -352,7 +352,7 @@ class FavoritesMixin:
                 try:
                     self.call_from_thread(paint)
                 except Exception:
-                    logger.debug("paint: ignored exception", exc_info=True)
+                    warn_ignored()
                 self._load_playlists(force=True)
             finally:
                 lock.release()
@@ -426,7 +426,7 @@ class FavoritesMixin:
                     try:
                         self.call_from_thread(lambda: self._notify(_t('[b]No item selected or playing[/b]'), warn=True))
                     except Exception:
-                        logger.debug("_resolve_worker: ignored exception", exc_info=True)
+                        warn_ignored()
                     return
                 try:
                     self.call_from_thread(lambda: self._toggle_favorite_dispatch(r_type, r_id, r_uri, None, None))
@@ -440,10 +440,10 @@ class FavoritesMixin:
         try:
             if not item_id and uri:
                 try: item_id = self.spotify._normalize_track_id(uri)
-                except Exception: logger.debug("_toggle_favorite_dispatch: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
             if not item_id and not uri:
                 try: self._notify(_t('[b]No item selected or playing[/b]'), warn=True)
-                except Exception: logger.debug("_toggle_favorite_dispatch: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 return
 
             sp = self.spotify.ensure()
@@ -493,7 +493,7 @@ class FavoritesMixin:
                     label='Saved Episodes', view_key='episodes', refresh_fn=self._open_saved_episodes, table=table)
             else:
                 try: self._notify(_t('[b]Favorite action not supported for this item type[/b]'))
-                except Exception: logger.debug("_toggle_favorite_dispatch: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 return
             # P6: the search saved-column revalidation is now chained inside each
             # toggle worker, after the mutation succeeds (no longer fired here,

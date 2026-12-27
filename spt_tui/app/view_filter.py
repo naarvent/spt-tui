@@ -6,7 +6,7 @@ import unicodedata
 from typing import List, Optional
 from textual.widgets import DataTable
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 
 
@@ -109,7 +109,7 @@ class ViewFilterMixin:
         try:
             inp.focus()
         except Exception:
-            logger.debug("_open_view_filter: ignored exception", exc_info=True)
+            warn_ignored()
         self._notify(_t("[b]Filter:[/b] type to narrow the loaded rows. Enter/↓ back to the list, Esc clears."))
         return True
 
@@ -139,7 +139,7 @@ class ViewFilterMixin:
                 col = int(getattr(getattr(table, "cursor_coordinate", None), "column", 0) or 0)
                 table.move_cursor(row=0, column=col, animate=False, scroll=True)
         except Exception:
-            logger.debug("_apply_view_filter: ignored exception", exc_info=True)
+            warn_ignored()
         self._refresh_table_title(table)
         if announce and query:
             shown = len(getattr(table, "_filter_rows", None) or [])
@@ -176,7 +176,7 @@ class ViewFilterMixin:
         try:
             table.focus()
         except Exception:
-            logger.debug("_leave_view_filter: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _close_view_filter(self, table=None) -> bool:
         """Esc: drop the filter, remove its box and show every row again.
@@ -207,18 +207,18 @@ class ViewFilterMixin:
         table._filter_input = None
         if inp is not None:
             try: inp.remove()
-            except Exception: logger.debug("_close_view_filter: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
         self._repaint_rows_from_model(table)
         if cur_model is not None:
             try:
                 col = int(getattr(getattr(table, "cursor_coordinate", None), "column", 0) or 0)
                 table.move_cursor(row=int(cur_model), column=col, animate=False, scroll=True)
             except Exception:
-                logger.debug("_close_view_filter: ignored exception", exc_info=True)
+                warn_ignored()
         self._refresh_table_title(table)
         try:
             table.focus()
         except Exception:
-            logger.debug("_close_view_filter: ignored exception", exc_info=True)
+            warn_ignored()
         self._notify(_t("[b]Filter cleared.[/b]"))
         return True

@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from textual.widgets import Input, Static
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
-from ..config import logger, LOG_PATH
+from ..config import logger, LOG_PATH, warn_ignored
 from ..i18n import t
 from ..ui.widgets import HelpScroll
 from ..i18n import t as _t
@@ -49,7 +49,7 @@ class HelpKeysMixin:
         try:
             self.help_scroll.focus()
         except Exception:
-            logger.debug("_close_help_filter: ignored exception", exc_info=True)
+            warn_ignored()
         return True
 
     def _apply_help_filter(self, query: str, keep_scroll: bool = False) -> None:
@@ -91,12 +91,12 @@ class HelpKeysMixin:
                     self._go_to_menu()
                 except Exception:
                     try: self.set_focus(getattr(self, 'search_input', None))
-                    except Exception: logger.debug("action_help: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                 try: self._help_on = False
-                except Exception: logger.debug("action_help: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 return
         except Exception:
-            logger.debug("action_help: ignored exception", exc_info=True)
+            warn_ignored()
         self._leave_lyrics_mode()   # opening Help exits lyrics
         help_text = self._help_markup("")
         right = self._clear_right()
@@ -106,7 +106,7 @@ class HelpKeysMixin:
             right.add_class("table-view")
             right.border_title = t("Help & Keybindings  (/ filter · ↑↓ scroll · Esc close)")
         except Exception:
-            logger.debug("action_help: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             # The "/" filter: hidden until asked for (action_focus_search).
             self.help_filter = Input(placeholder=_t("Filter the keys: type a key or a word…"),
@@ -120,7 +120,7 @@ class HelpKeysMixin:
             try:
                 self.help_scroll.focus()
             except Exception:
-                logger.debug("action_help: ignored exception", exc_info=True)
+                warn_ignored()
         except Exception:
             right.update(help_text)
         try:
@@ -131,8 +131,8 @@ class HelpKeysMixin:
         try:
             self._help_on = True
         except Exception:
-            logger.debug("action_help: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             self.level = self.LVL_VIEW
         except Exception:
-            logger.debug("action_help: ignored exception", exc_info=True)
+            warn_ignored()

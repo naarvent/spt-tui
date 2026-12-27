@@ -18,7 +18,7 @@ except Exception:
     pyfiglet = None
 
 from ..playback.local_player import LOCAL_START_SENTINEL
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 from .key_dispatch import KeyDispatchMixin
 from .search_feedback import SearchFeedbackMixin
@@ -35,7 +35,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             try:
                 self._clear_status_line()
             except Exception:
-                logger.debug("_new_view_token: ignored exception", exc_info=True)
+                warn_ignored()
         self._view_counter += 1
         token = self._view_counter
         # The keys pressed after this are the user's, not the request's: a view
@@ -201,7 +201,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             if self.has_class("-in-content") != inside:
                 self.set_class(inside, "-in-content")
         except Exception:
-            logger.debug("on_descendant_focus: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _focus_right_view(self) -> bool:
         """Focus the content view open on the right so it can be used again:
@@ -242,7 +242,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
         try:
             self.call_after_refresh(self._focus_sidebar_if_view_empty_now, mark)
         except Exception:
-            logger.debug("_focus_sidebar_if_view_empty: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _focus_sidebar_if_view_empty_now(self, mark=None) -> None:
         """A view that ended as a plain message ("No Liked Songs yet", "Could not load")
@@ -262,7 +262,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             self.level = self.LVL_SECTIONS
             self.query_one('#left_col').focus()
         except Exception:
-            logger.debug("_focus_sidebar_if_view_empty: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _focus_help_box(self):
         """Move focus to the Help box (Enter there opens Help)."""
@@ -271,7 +271,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             try:
                 hb.can_focus = True
             except Exception:
-                logger.debug("_focus_help_box: ignored exception", exc_info=True)
+                warn_ignored()
             self._help_focused = True
             self.level = self.LVL_SECTIONS
             self._update_section_highlight("help")
@@ -299,7 +299,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
                     return "content"
                 node = getattr(node, "parent", None)
         except Exception:
-            logger.debug("_current_tab_stop: ignored exception", exc_info=True)
+            warn_ignored()
         if self.level in (self.LVL_SECTIONS, self.LVL_SECTION_CONTENT):
             if 0 <= self.section_idx < len(self.section_order):
                 return self.section_order[self.section_idx]
@@ -431,11 +431,11 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
                 w = getattr(self, attr, None)
                 if w is not None:
                     try: w.remove()
-                    except Exception: logger.debug("_esc_cancel_pending: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                     try: delattr(self, attr)
-                    except Exception: logger.debug("_esc_cancel_pending: ignored exception", exc_info=True)
+                    except AttributeError: pass        # nothing was pending
             try: del self._pending_delete_playlist
-            except Exception: logger.debug("_esc_cancel_pending: ignored exception", exc_info=True)
+            except AttributeError: pass        # nothing was pending
             self._notify(_t("[b]Deletion cancelled.[/b]"))
             return True
         return False
@@ -595,7 +595,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
         stop the pending state of another view nor cancel a running import."""
         try:
             self.right_panel.remove_class("lyrics-mode")
-        except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+        except Exception: warn_ignored()
         self._clear_right()
         self._paint_welcome()   # size-appropriate welcome (responsive)
         # Back at the menu there is no active right-hand view: invalidate the
@@ -612,15 +612,15 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             it = getattr(self, attr, None)
             if it:
                 try: self._drop_timer(it)
-                except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 setattr(self, attr, None)
         try:
             if getattr(self, '_queue_interval', None):
                 try: self._drop_timer(self._queue_interval)
-                except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 self._queue_interval = None
         except Exception:
-            logger.debug("_go_to_menu: ignored exception", exc_info=True)
+            warn_ignored()
 
         # Full, idempotent lyrics teardown (also stops the 0.4s tick, which the
         # old ad-hoc cleanup here missed — it paused a never-set _lyrics_timer).
@@ -632,26 +632,26 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
                 self.lib_list.index = None; self.lib_list.blur()
             if hasattr(self, "pl_list") and self.pl_list is not None:
                 self.pl_list.index = None; self.pl_list.blur()
-        except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+        except Exception: warn_ignored()
         # A pending big-container add confirmation is abandoned by leaving.
         try:
             self._pending_container_add = None
         except Exception:
-            logger.debug("_go_to_menu: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             if getattr(self, 'confirm_delete_input', None):
                 try: del self.confirm_delete_input
-                except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+                except AttributeError: pass        # nothing was pending
             try: del self._pending_delete_playlist
-            except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+            except AttributeError: pass        # nothing was pending
             try:
                 if getattr(self, 'confirm_delete_confirm_input', None):
                     try: del self.confirm_delete_confirm_input
-                    except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+                    except AttributeError: pass        # nothing was pending
             except Exception:
-                logger.debug("_go_to_menu: ignored exception", exc_info=True)
+                warn_ignored()
         except Exception:
-            logger.debug("_go_to_menu: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             self.level = self.LVL_SECTIONS
             self.section_idx = 0
@@ -659,12 +659,12 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             left_col = self.query_one("#left_col"); self.set_focus(left_col)
         except Exception:
             try: self.set_focus(getattr(self, 'search_input', None))
-            except Exception: logger.debug("_go_to_menu: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
         try:
             if getattr(self, '_help_on', False):
                 self._help_on = False
         except Exception:
-            logger.debug("_go_to_menu: ignored exception", exc_info=True)
+            warn_ignored()
 
     def action_focus_search(self) -> None:
         # "/" on a content table (open playlist, album, Liked Songs, search
@@ -699,7 +699,7 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
                 self._enter_section()
             except Exception:
                 try: self.search_input.focus()
-                except Exception: logger.debug("action_focus_search: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
 
             self._search_capture_next = True
             self._search_capture_at = time.monotonic()

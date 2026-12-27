@@ -24,7 +24,7 @@ from rich.text import Text
 from ..i18n import t as _t
 from .. import config
 from ..ui import visualizer as viz
-from ..config import logger
+from ..config import logger, warn_ignored
 from .cover_mini import COVER_RETRY_S
 
 
@@ -130,7 +130,7 @@ class VisualizerMixin:
                 try:
                     self._go_to_menu()
                 except Exception:
-                    logger.debug("_apply_images_mode: ignored exception", exc_info=True)
+                    warn_ignored()
             self._stop_cover()
         try:
             self._apply_mini_cover(bool(ok and cfg.get("mini_cover") is True))
@@ -222,7 +222,7 @@ class VisualizerMixin:
         try:
             self.call_from_thread(done)
         except Exception:
-            logger.debug("done: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _cover_set(self, widget) -> None:
         """Replace what the cover panel shows (text or the image)."""
@@ -298,7 +298,7 @@ class VisualizerMixin:
             cs = box.content_size
             w, h = int(cs.width or 0), int(cs.height or 0)
         except Exception:
-            logger.debug("_vis_size: ignored exception", exc_info=True)
+            warn_ignored()
         if not w:
             w = max(20, int(getattr(self.size, "width", 100)) - 44)
         if not h:
@@ -347,7 +347,7 @@ class VisualizerMixin:
             try:
                 self._vis_box.update(_t("[b]Visualizer unavailable:[/b] {}", rich_escape(proc.error or '')))
             except Exception:
-                logger.debug("_vis_start_process: ignored exception", exc_info=True)
+                warn_ignored()
             return
         self._vis_proc = proc
         self._vis_width = w

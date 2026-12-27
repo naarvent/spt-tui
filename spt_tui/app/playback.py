@@ -15,7 +15,7 @@ except Exception:
     requests = None
 
 from .. import config
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 from .now_bar import NowBarMixin
 from .favorites import FavoritesMixin
@@ -117,7 +117,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                         }
                         return placeholder, int(pb.get("progress_ms") or 0), 0, bool(pb.get("is_playing"))
                     except Exception:
-                        logger.debug("_get_current_or_last_track: ignored exception", exc_info=True)
+                        warn_ignored()
             # Only a real answer says what shuffle / repeat / volume are: an empty one
             # (idle device, failed or rate-limited poll) used to switch them "off" and
             # set the volume to 0, which the next volume key then started from.
@@ -150,14 +150,14 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                                 duration_ms = int(full.get("duration_ms") or 0)
                                 item = {**item, **full}
                             except Exception:
-                                logger.debug("_get_current_or_last_track: ignored exception", exc_info=True)
+                                warn_ignored()
                         else:
                             try:
                                 full = prov.ensure().track(itid) or {}
                                 duration_ms = int(full.get("duration_ms") or 0)
                                 item = {**item, **full}
                             except Exception:
-                                logger.debug("_get_current_or_last_track: ignored exception", exc_info=True)
+                                warn_ignored()
                 except Exception:
                     logger.exception("Could not fetch full item metadata for duration")
 
@@ -215,14 +215,14 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                                             dur = int(full.get("duration_ms") or 0)
                                             last_track = {**last_track, **full}
                                         except Exception:
-                                            logger.debug("_get_current_or_last_track: ignored exception", exc_info=True)
+                                            warn_ignored()
                                     else:
                                         try:
                                             full = prov.ensure().track(lid) or {}
                                             dur = int(full.get("duration_ms") or 0)
                                             last_track = {**last_track, **full}
                                         except Exception:
-                                            logger.debug("_get_current_or_last_track: ignored exception", exc_info=True)
+                                            warn_ignored()
                             except Exception:
                                 logger.exception("Could not fetch duration for recently_played item")
                         self._bar_last_track = last_track
@@ -413,7 +413,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                         try:
                             self._refresh_playing_highlight()
                         except Exception:
-                            logger.debug("apply: ignored exception", exc_info=True)
+                            warn_ignored()
                         # The queue on screen must not keep showing the track that just
                         # started (or a queued one that already played).
                         rv = getattr(self, "_right_view", None)
@@ -425,11 +425,11 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                     try:
                         self._update_now_bar()
                     except Exception:
-                        logger.debug("apply: ignored exception", exc_info=True)
+                        warn_ignored()
                 try:
                     self.call_from_thread(apply)
                 except Exception:
-                    logger.debug("apply: ignored exception", exc_info=True)
+                    warn_ignored()
             finally:
                 lock.release()
         threading.Thread(target=worker, daemon=True).start()
@@ -530,7 +530,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                     time.sleep(resync)
                     self._sync_playback(force=True)
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
         threading.Thread(target=worker, name="spt-playback", daemon=True).start()
 
     MODE_HOLD_S = 2.0                   # A7: the poll does not overwrite shuffle/repeat just set
@@ -715,7 +715,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         try:
             self._update_now_bar()
         except Exception:
-            logger.debug("action_play_pause: ignored exception", exc_info=True)
+            warn_ignored()
         self._run_playback_call(self.spotify.resume if new_playing else self.spotify.pause, resync_after=0.4)
 
     def action_prev_logic(self):
@@ -733,7 +733,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
             try:
                 self._update_now_bar()
             except Exception:
-                logger.debug("action_prev_logic: ignored exception", exc_info=True)
+                warn_ignored()
             self._run_playback_call(lambda: self.spotify.seek_ms(0), resync_after=0.4)
         else:
             self._run_playback_call(self.spotify.prev, resync_after=0.4)
@@ -769,7 +769,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         try:
             self._update_now_bar()
         except Exception:
-            logger.debug("action_seek_back: ignored exception", exc_info=True)
+            warn_ignored()
         self._latest_call("seek", lambda: self.spotify.seek_ms(new_pos), resync_after=0.35)
 
     def action_seek_fwd(self):
@@ -786,7 +786,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         try:
             self._update_now_bar()
         except Exception:
-            logger.debug("action_seek_fwd: ignored exception", exc_info=True)
+            warn_ignored()
         self._latest_call("seek", lambda: self.spotify.seek_ms(new_pos), resync_after=0.35)
 
     def action_toggle_shuffle(self):

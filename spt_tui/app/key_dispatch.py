@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from textual.widgets import Input, ListView, DataTable
 from textual.events import Key
-from ..config import logger
+from ..config import logger, warn_ignored
 
 
 class KeyDispatchMixin:
@@ -52,7 +52,7 @@ class KeyDispatchMixin:
             if len(self.screen_stack) > 1:
                 return
         except Exception:
-            logger.debug("on_key: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             if self._key_search_capture(event):
                 return
@@ -95,7 +95,7 @@ class KeyDispatchMixin:
             else:
 
                 try: self.search_input.focus()
-                except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 self._search_capture_next = False
         return False
 
@@ -198,7 +198,7 @@ class KeyDispatchMixin:
                     try:
                         self._update_section_highlight(None)
                     except Exception:
-                        logger.debug("on_key: ignored exception", exc_info=True)
+                        warn_ignored()
                     event.stop(); return True
         except Exception:
             logger.exception("right-arrow from Help failed")
@@ -262,13 +262,13 @@ class KeyDispatchMixin:
                         if key == 'down':
                             if idx < len(inputs) - 1:
                                 try: inputs[idx + 1].focus()
-                                except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                                except Exception: warn_ignored()
                             event.stop()
                             return True
                         else:
                             if idx > 0:
                                 try: inputs[idx - 1].focus()
-                                except Exception: logger.debug("on_key: ignored exception", exc_info=True)
+                                except Exception: warn_ignored()
                             event.stop()
                             return True
 
@@ -277,7 +277,7 @@ class KeyDispatchMixin:
                     event.stop()
                     return True
         except Exception:
-            logger.debug("on_key: ignored exception", exc_info=True)
+            warn_ignored()
         return False
 
     @staticmethod
@@ -290,7 +290,7 @@ class KeyDispatchMixin:
                     return True
                 cur = getattr(cur, 'parent', None)
         except Exception:
-            logger.debug("_is_within: ignored exception", exc_info=True)
+            warn_ignored()
         return False
 
     def _key_right_between_panels(self, event: Key, focused) -> bool:
@@ -312,7 +312,7 @@ class KeyDispatchMixin:
                                     except Exception:
                                         continue
                     except Exception:
-                        logger.debug("_is_within: ignored exception", exc_info=True)
+                        warn_ignored()
                     if left_col and self._is_within(focused, 'left_col'):
                         if getattr(self, '_last_right_focus', None) is not None:
                             try:
@@ -325,7 +325,7 @@ class KeyDispatchMixin:
                                             if lr[2] is not None:
                                                 lv.index = lr[2]
                                         except Exception:
-                                            logger.debug("_is_within: ignored exception", exc_info=True)
+                                            warn_ignored()
                                         try:
                                             lv.focus(); event.stop();
 
@@ -333,9 +333,9 @@ class KeyDispatchMixin:
                                             except Exception: self._last_right_focus = None
                                             return True
                                         except Exception:
-                                            logger.debug("_is_within: ignored exception", exc_info=True)
+                                            warn_ignored()
                                     except Exception:
-                                        logger.debug("_is_within: ignored exception", exc_info=True)
+                                        warn_ignored()
                                 elif isinstance(lr, tuple) and lr[0] == 'widget':
                                     try:
                                         w = lr[1]
@@ -345,7 +345,7 @@ class KeyDispatchMixin:
                                             except Exception: self._last_right_focus = None
                                             return True
                                     except Exception:
-                                        logger.debug("_is_within: ignored exception", exc_info=True)
+                                        warn_ignored()
                                 else:
                                     try:
                                         if getattr(lr, 'focus', None):
@@ -368,9 +368,9 @@ class KeyDispatchMixin:
                                         except Exception:
                                             continue
                         except Exception:
-                            logger.debug("_is_within: ignored exception", exc_info=True)
+                            warn_ignored()
                 except Exception:
-                    logger.debug("_is_within: ignored exception", exc_info=True)
+                    warn_ignored()
                 try:
                     rp = getattr(self, 'right_panel', None)
                     if rp and (self._is_within(focused, 'right') or getattr(focused, 'id', '') in ('right', 'pl_list', 'lib_list')):
@@ -379,16 +379,16 @@ class KeyDispatchMixin:
                             self.level = self.LVL_SECTIONS
                             left_col.focus(); event.stop(); return True
                         except Exception:
-                            logger.debug("_is_within: ignored exception", exc_info=True)
+                            warn_ignored()
                 except Exception:
-                    logger.debug("_is_within: ignored exception", exc_info=True)
+                    warn_ignored()
 
                 if isinstance(focused, ListView) and getattr(focused, 'id', '') in ('pl_list', 'lib_list'):
                     if getattr(focused, 'index', None) is not None:
                         try:
                             self.action_open(); event.stop(); return True
                         except Exception:
-                            logger.debug("_is_within: ignored exception", exc_info=True)
+                            warn_ignored()
 
                 try:
                     rp = getattr(self, 'right_panel', None)
@@ -400,7 +400,7 @@ class KeyDispatchMixin:
                             except Exception:
                                 continue
                 except Exception:
-                    logger.debug("_is_within: ignored exception", exc_info=True)
+                    warn_ignored()
         except Exception:
             logger.exception('left/right navigation failed')
         return False
@@ -446,13 +446,13 @@ class KeyDispatchMixin:
                                 except Exception:
                                     self._last_right_focus = None
                         except Exception:
-                            logger.debug("_find_parent_listview: ignored exception", exc_info=True)
+                            warn_ignored()
                         self.level = self.LVL_SECTIONS
                         left_col.focus(); event.stop(); return True
                     except Exception:
-                        logger.debug("_find_parent_listview: ignored exception", exc_info=True)
+                        warn_ignored()
                 except Exception:
-                    logger.debug("_find_parent_listview: ignored exception", exc_info=True)
+                    warn_ignored()
         except Exception:
             logger.exception('left/right navigation failed')
         return False

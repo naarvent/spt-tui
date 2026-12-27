@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 from textual.css.query import QueryError
 from textual.app import ScreenStackError
@@ -158,7 +158,7 @@ class SearchFeedbackMixin:
         try:
             self.search_title.update(_t("Search •"))     # "Search •" — colour-independent hint
         except Exception:
-            logger.debug("_start_search_pulse: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             self._search_pulse_timer = self.set_interval(0.22, self._search_pulse_tick, pause=False)
         except Exception:
@@ -177,7 +177,7 @@ class SearchFeedbackMixin:
             try:
                 self._drop_timer(t)      # may run inside its own tick
             except Exception:
-                logger.debug("_stop_search_pulse: ignored exception", exc_info=True)
+                warn_ignored()
             self._search_pulse_timer = None
         self._apply_search_pulse(False)
         if restore_title:
@@ -185,4 +185,4 @@ class SearchFeedbackMixin:
                 txt = (self.search_input.value or "") if getattr(self, "search_input", None) else ""
                 self.search_title.update(_t("Search: {}", rich_escape(txt)) if txt else _t("Search"))
             except Exception:
-                logger.debug("_stop_search_pulse: ignored exception", exc_info=True)
+                warn_ignored()

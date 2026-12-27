@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..config import logger
+from ..config import logger, warn_ignored
 
 
 class WelcomeMixin:
@@ -32,7 +32,7 @@ class WelcomeMixin:
             if int(cs.width or 0) > 0 and int(cs.height or 0) > 0:
                 return int(cs.width), int(cs.height)
         except Exception:
-            logger.debug("_welcome_panel_size: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             return self._welcome_dims(int(self.size.width or 0), int(self.size.height or 0))
         except Exception:

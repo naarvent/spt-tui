@@ -7,7 +7,7 @@ import time
 from textual.containers import Container
 from textual.widgets import Static
 
-from ..config import logger
+from ..config import logger, warn_ignored
 
 COVER_RETRY_S = 15.0   # a cover that failed to download (network) is tried again after this (C19b)
 MINI_COVER_ROWS = 3    # the inner height of #now_wrap (5 rows with its border): the cover fits as is
@@ -101,4 +101,4 @@ class CoverMiniMixin:
         try:
             self.call_from_thread(done)
         except Exception:
-            logger.debug("done: ignored exception", exc_info=True)
+            warn_ignored()

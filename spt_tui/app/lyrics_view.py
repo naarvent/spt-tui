@@ -25,7 +25,7 @@ except Exception:
 from .. import config
 from ..lyrics import karaoke
 from ..lyrics import spicy_lyrics
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..library.local_library import atomic_write_json
 from ..constants import WELCOME
 from ..i18n import t as _t
@@ -51,12 +51,12 @@ class LyricsMixin:
             try:
                 self._drop_timer(it)
             except Exception:
-                logger.debug("_leave_lyrics_mode: ignored exception", exc_info=True)
+                warn_ignored()
             self._lyrics_interval = None
         try:
             self.right_panel.remove_class("lyrics-mode")
         except Exception:
-            logger.debug("_leave_lyrics_mode: ignored exception", exc_info=True)
+            warn_ignored()
         self._lyrics_track_id = None
         self.lyrics_box = None
 
@@ -70,7 +70,7 @@ class LyricsMixin:
                     self.right_panel.update(WELCOME)
                     self.level = self.LVL_SECTION_CONTENT
                 except Exception:
-                    logger.debug("action_toggle_lyrics: ignored exception", exc_info=True)
+                    warn_ignored()
             return
         self._open_lyrics_view()
 
@@ -311,7 +311,7 @@ class LyricsMixin:
             cs = self.lyrics_box.content_size
             w, h = int(cs.width or 0), int(cs.height or 0)
         except Exception:
-            logger.debug("_lyrics_box_size: ignored exception", exc_info=True)
+            warn_ignored()
         if not w:
             w = self._lyrics_panel_width()
         if not h:
@@ -841,7 +841,7 @@ class LyricsMixin:
                         lambda: self.right_panel.update(_t("[i]Lyrics: install 'requests' to enable them (pip install requests)[/i]"))
                     )
                 except Exception:
-                    logger.debug("_fetch_synced_lyrics: ignored exception", exc_info=True)
+                    warn_ignored()
                 return [], "error"
 
             base = "https://lrclib.net/api"

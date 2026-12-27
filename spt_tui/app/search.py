@@ -21,7 +21,7 @@ except Exception:
     pyfiglet = None
 
 from ..i18n import t as _t
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..constants import GLYPHS
 from ..ui.theming import heart_style
 from .search_grid import SearchGridMixin
@@ -59,7 +59,7 @@ class SearchMixin(SearchGridMixin):
                 if code in mapping:
                     return mapping[code], (parts[1] if len(parts) > 1 else '')
         except Exception:
-            logger.debug("_parse_forced_type: ignored exception", exc_info=True)
+            warn_ignored()
         return None, raw
 
     def _begin_search_feedback(self, raw: str, token: int):
@@ -86,7 +86,7 @@ class SearchMixin(SearchGridMixin):
                 try:
                     self._search_prev_title = self.right_panel.border_title
                     self.right_panel.border_title = _t("Searching: {} …", rich_escape(raw))
-                except Exception: logger.debug("_begin_search_feedback: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
             else:
                 self._clear_right().update(_t("[b]Searching for:[/b] {}", rich_escape(raw)))
             self._searching_token = token
@@ -108,11 +108,11 @@ class SearchMixin(SearchGridMixin):
                         _t("[b]Searching for:[/b] {}\n"
                            "[dim]This is taking longer than expected…[/dim]", rich_escape(raw)))
             except Exception:
-                logger.debug("_slow: ignored exception", exc_info=True)
+                warn_ignored()
         try:
             self.set_timer(6.0, _slow)
         except Exception:
-            logger.debug("_slow: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _search_mark(self, token):
         """The key count when search ``token`` was submitted (now, if unknown)."""
@@ -252,7 +252,7 @@ class SearchMixin(SearchGridMixin):
                     or getattr(self, '_searching_token', None) != my_search_token):
                 return
         except Exception:
-            logger.debug("_render_search_results: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             # Do NOT clear the right panel here: the render methods below reuse an
             # existing #search_grid / #search_table in place (else they clear and
@@ -265,7 +265,7 @@ class SearchMixin(SearchGridMixin):
                 try:
                     self._search_rendered_token = my_search_token
                 except Exception:
-                    logger.debug("_render_search_results: ignored exception", exc_info=True)
+                    warn_ignored()
                 return
             rows = []
             ids = []
@@ -463,7 +463,7 @@ class SearchMixin(SearchGridMixin):
                                 nr['type'] = 'single'
                                 single_rows.append(nr)
                         except Exception:
-                            logger.debug("_render_search_results: ignored exception", exc_info=True)
+                            warn_ignored()
                     rows = single_rows
 
             if not rows:
@@ -507,7 +507,7 @@ class SearchMixin(SearchGridMixin):
                 try:
                     table._search_token = my_search_token
                 except Exception:
-                    logger.debug("_render_search_results: ignored exception", exc_info=True)
+                    warn_ignored()
 
                 # P2: the saved-state lookup is a network call — never run it on
                 # the UI thread. _render_search_table (check_saved) already
@@ -522,7 +522,7 @@ class SearchMixin(SearchGridMixin):
             try:
                 self._search_rendered_token = my_search_token
             except Exception:
-                logger.debug("_render_search_results: ignored exception", exc_info=True)
+                warn_ignored()
         except Exception:
             # Log the traceback; never show internals to the user. We are already
             # on the UI thread here (called via call_from_thread), so update directly.
@@ -532,7 +532,7 @@ class SearchMixin(SearchGridMixin):
                     _t("[b]Could not display results for:[/b] {}\n"
                        "[dim]Press Enter to try again.[/dim]", rich_escape(raw)))
             except Exception:
-                logger.debug("_render_search_results: ignored exception", exc_info=True)
+                warn_ignored()
 
     _TYPE_LABELS = {"track": "TRK", "album": "ALB", "artist": "ART", "playlist": "PLY",
                     "single": "SNG", "episode": "EPS", "podcast": "PDC"}
@@ -634,7 +634,7 @@ class SearchMixin(SearchGridMixin):
         table._filter_input = None
         if old_box is not None:
             try: old_box.remove()
-            except Exception: logger.debug("_render_search_table: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
         for i, r in enumerate(rows):
             table.add_row(*self._search_cells(r, fields), key=i)
             table.row_to_uri[i] = r.get("uri")
@@ -669,10 +669,10 @@ class SearchMixin(SearchGridMixin):
                         self._revalidate_saved_column(table, max_rows=200)
                     except Exception:
                         try: self._revalidate_saved_column(table, max_rows=200)
-                        except Exception: logger.debug("_one_shot: ignored exception", exc_info=True)
+                        except Exception: warn_ignored()
                 threading.Thread(target=_one_shot, daemon=True).start()
         except Exception:
-            logger.debug("_one_shot: ignored exception", exc_info=True)
+            warn_ignored()
         return table
 
     def _fetch_liked_for_search(self, table, rows, my_search_token):

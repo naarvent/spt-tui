@@ -25,7 +25,7 @@ except Exception:
     pyfiglet = None
 
 from .. import config
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t
 from ..constants import LIBRARY_ITEMS, build_welcome
 from ..providers import create_provider, CAPABILITY_LABELS
@@ -148,7 +148,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             self.search_input.password = False
             self.search_input.cursor_blink = True
         except Exception:
-            logger.debug("compose: ignored exception", exc_info=True)
+            warn_ignored()
 
         lib_items = []
         for txt in self._visible_library_items():
@@ -316,7 +316,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
                 self._lyrics_frame = None
                 self.call_after_refresh(self._update_lyrics_highlight)
         except Exception:
-            logger.debug("_apply_title_bar: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _apply_key_hints(self, on: bool) -> None:
         """Show / hide the bottom bar with the key hints (Settings > Appearance)."""
@@ -629,7 +629,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             self.call_after_refresh(lambda: self._notify(msg, warn=True, seconds=15))
         self._focus_section_by_idx(0)
         try: self.search_input.blur()
-        except Exception: logger.debug("on_mount: ignored exception", exc_info=True)
+        except Exception: warn_ignored()
         try:
             left_col = self.query_one("#left_col"); self.set_focus(left_col)
         except Exception: self.focus()
@@ -672,7 +672,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
                             if i and not self.spotify.has_cached_token():
                                 break
                         except Exception:
-                            logger.debug("_playlist_retry_worker: ignored exception", exc_info=True)
+                            warn_ignored()
                         try:
                             if self._load_playlists(force=True):
                                 break
@@ -819,7 +819,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             if isinstance(name, str) and name and name != "Spotify":
                 self.sub_title = t(name)
         except Exception:
-            logger.debug("_start_provider_checks: ignored exception", exc_info=True)
+            warn_ignored()
 
         def worker():
             refresh = getattr(prov, "refresh_account", None)
@@ -1059,7 +1059,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             right.remove_class("table-view")
             right.border_title = ""
         except Exception:
-            logger.debug("_clear_right: ignored exception", exc_info=True)
+            warn_ignored()
         # Widget.remove() is asynchronous; remember the pending removals so a
         # same-id view mounted right after can wait for them (_mount_in_right).
         self._right_epoch = getattr(self, "_right_epoch", 0) + 1
@@ -1160,7 +1160,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
                 if len(self.query("#devices_table")) > 0:
                     self._refresh_devices_table(); return
             except Exception:
-                logger.debug("action_refresh: ignored exception", exc_info=True)
+                warn_ignored()
 
             # CONTEXTUAL priority: refresh the active right-hand view first. Leftover
             # text in the search box must never turn Ctrl+R into a search.
@@ -1297,16 +1297,16 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
                     which = self.section_order[self.section_idx] if hasattr(self, 'section_order') else None
                     if which == 'pl' and getattr(self, 'pl_list', None):
                         try: self.pl_list.focus()
-                        except Exception: logger.debug("on_data_table_row_selected: ignored exception", exc_info=True)
+                        except Exception: warn_ignored()
                     elif which == 'lib' and getattr(self, 'lib_list', None):
                         try: self.lib_list.focus()
-                        except Exception: logger.debug("on_data_table_row_selected: ignored exception", exc_info=True)
+                        except Exception: warn_ignored()
                     else:
                         try: left_col.focus()
-                        except Exception: logger.debug("on_data_table_row_selected: ignored exception", exc_info=True)
+                        except Exception: warn_ignored()
                 else:
                     try: left_col.focus()
-                    except Exception: logger.debug("on_data_table_row_selected: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
             except Exception:
                 try: left_col.focus()
-                except Exception: logger.debug("on_data_table_row_selected: ignored exception", exc_info=True)
+                except Exception: warn_ignored()

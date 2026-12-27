@@ -29,7 +29,7 @@ from rich.text import Text
 from ..ui.widgets import shared_text
 
 from .. import config
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 
 DOWNLOADED_ENTRY = "Downloaded"
@@ -293,7 +293,7 @@ class OfflineMixin:
         try:
             usage = prov.offline_usage()
         except Exception:
-            logger.debug("_dl_worker: ignored exception", exc_info=True)
+            warn_ignored()
         msg = _t("[b]Downloads finished:[/b] {} ok", done)
         if failed:
             msg += _t(", {} failed", failed)
@@ -361,7 +361,7 @@ class OfflineMixin:
         try:
             usage = self.spotify.offline_usage()
         except Exception:
-            logger.debug("_open_downloaded_table: ignored exception", exc_info=True)
+            warn_ignored()
         extra = ""
         if usage:
             extra = _t("  [dim]({} of {})[/dim]", config.format_size(usage[0]), config.format_size(usage[1]))

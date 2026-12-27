@@ -28,7 +28,7 @@ from textual.widgets.option_list import Option
 
 from ..i18n import t as _t
 from .. import providers
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..playback.soloist import make_local_player
 
 
@@ -562,11 +562,11 @@ class ProviderSwitchMixin:
         try:
             self._leave_lyrics_mode()
         except Exception:
-            logger.debug("_reset_provider_state: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             self.pl_list.clear()
         except Exception:
-            logger.debug("_reset_provider_state: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _install_provider(self, prov, rv=None) -> None:
         """UI thread: make ``prov`` active and reload. Raises on failure (the

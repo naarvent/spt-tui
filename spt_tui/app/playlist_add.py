@@ -7,7 +7,7 @@ import time
 from textual.widgets import DataTable
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 from ..i18n import t as _t
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..providers.spotify_fmt import SpotifyFmt
 
 
@@ -112,7 +112,7 @@ class PlaylistAddMixin:
         try:
             self._notify(_t("[b]Gathering tracks from[/b] {} …", rich_escape(label)), seconds=20)
         except Exception:
-            logger.debug("_gather_container_and_add: ignored exception", exc_info=True)
+            warn_ignored()
 
         def worker():
             try:
@@ -129,7 +129,7 @@ class PlaylistAddMixin:
                 # It used to return here silently, «Gathering tracks…» left on screen.
                 moved_away = origin is not None and cur3 != origin
                 try: self._clear_status_line()
-                except Exception: logger.debug("done: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 if uris is None:
                     self._notify(_t("[b]Could not gather tracks from[/b] {}.", rich_escape(label)), warn=True)
                     return

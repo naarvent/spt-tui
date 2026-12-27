@@ -6,7 +6,7 @@ import threading
 from textual.widgets import DataTable
 from textual.css.query import NoMatches
 from ..i18n import t as _t
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..constants import GLYPHS
 from ..playback.local_player import LOCAL_START_SENTINEL
 from .local_player_setup import player_state
@@ -31,10 +31,10 @@ class DevicesViewMixin:
                         self._go_to_menu()
                         return
                     except Exception:
-                        logger.debug("action_manage_devices: ignored exception", exc_info=True)
+                        warn_ignored()
 
         except Exception:
-            logger.debug("action_manage_devices: ignored exception", exc_info=True)
+            warn_ignored()
 
         self._open_devices_view()
         try:
@@ -60,7 +60,7 @@ class DevicesViewMixin:
 
         def ready():
             try: table.focus()
-            except Exception: logger.debug("ready: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
             self._refresh_devices_table()
         self._mount_in_right(right, table, after_mount=ready)
 

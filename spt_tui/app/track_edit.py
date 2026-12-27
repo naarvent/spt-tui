@@ -6,7 +6,7 @@ from __future__ import annotations
 import threading
 from textual.widgets import ListView, ListItem, DataTable
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..providers.spotify_fmt import SpotifyFmt
 from ..i18n import t as _t
 
@@ -33,7 +33,7 @@ class TrackEditMixin:
                 pl_id = pdata.get('id')
                 if not pl_id:
                     try: self._notify(_t('[b]Could not determine playlist id to delete.[/b]'), warn=True)
-                    except Exception: logger.debug("action_delete: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                     return
                 self._pending_delete_playlist = {'id': pl_id, 'name': pl_name}
                 from .playlist_dialogs import DeletePlaylistScreen, delete_effect, playlist_track_count
@@ -67,7 +67,7 @@ class TrackEditMixin:
                 row = self._get_cursor_row(focused)
                 if row is None:
                     try: self._notify(_t('[b]No track selected to delete.[/b]'), warn=True)
-                    except Exception: logger.debug("action_delete: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                     return
                 rv = getattr(self, '_right_view', None)
                 pl_id = None; pdata = None
@@ -75,12 +75,12 @@ class TrackEditMixin:
                     pl_id = rv[1]; pdata = rv[3]
                 if not pl_id:
                     try: self._notify(_t('[b]Not viewing a playlist; cannot delete track here.[/b]'))
-                    except Exception: logger.debug("action_delete: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                     return
                 uri = getattr(focused, 'row_to_uri', {}).get(row) or getattr(focused, 'row_to_id', {}).get(row)
                 if not uri:
                     try: self._notify(_t('[b]Could not determine track URI to remove.[/b]'), warn=True)
-                    except Exception: logger.debug("action_delete: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                     return
 
                 title = getattr(focused, 'row_to_title', {}).get(row, '') or _t('this track')
@@ -97,7 +97,7 @@ class TrackEditMixin:
             try:
                 self._notify(_t('[b]Delete action not applicable in current context.[/b]'))
             except Exception:
-                logger.debug("action_delete: ignored exception", exc_info=True)
+                warn_ignored()
         except Exception:
             logger.exception('action_delete failed')
 
@@ -220,7 +220,7 @@ class TrackEditMixin:
                             func(pl_id, [candidates[1]])
                             removed = True; break
                         except Exception:
-                            logger.debug("worker: ignored exception", exc_info=True)
+                            warn_ignored()
                 if removed:
                     # Before the reopen below, or it would paint the cached rows
                     # and the deleted track would flash back on screen.
@@ -233,13 +233,13 @@ class TrackEditMixin:
                             self.call_from_thread(reopen)
                         else:
                             try: threading.Thread(target=lambda: self._load_playlists(force=True), daemon=True).start()
-                            except Exception: logger.debug("worker: ignored exception", exc_info=True)
+                            except Exception: warn_ignored()
                         self.call_from_thread(lambda: self._notify(_t('[b]Track removed from playlist.[/b]')))
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
                 else:
                     try: self.call_from_thread(lambda: self._notify(_t('[b]Could not remove track from playlist.[/b]'), warn=True))
-                    except Exception: logger.debug("worker: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
             except Exception:
                 logger.exception('Error removing track from playlist')
                 # Confirmed twice and then nothing at all on screen (F3E-9).

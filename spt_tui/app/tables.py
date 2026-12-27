@@ -22,7 +22,7 @@ try:
 except Exception:
     pyfiglet = None
 
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..constants import GLYPHS
 from ..ui.theming import heart_style
 from ..i18n import t as _t
@@ -169,7 +169,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 if callable(sync):
                     sync(table)
         except Exception:
-            logger.debug("_set_table_title: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _render_tracks_table(self, title: str, rows: List[Dict], liked_bools: Optional[List[bool]] = None, *, context_uri: Optional[str] = None, context_uris: Optional[List[str]] = None, profile: str = "playlist"):
         right = self._clear_right()
@@ -265,7 +265,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 try:
                     table.add_row(heart, r.get("title", ""), key=i)
                 except Exception:
-                    logger.debug("_append_track_rows: ignored exception", exc_info=True)
+                    warn_ignored()
             table.row_to_uri[i] = r.get("uri")
             table.row_to_title[i] = f"{r.get('title','')} {GLYPHS['sep']} {r.get('artist','')}"
             if r.get("id"):
@@ -296,7 +296,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
             if not self._cap("can_like"):
                 return
         except Exception:
-            logger.debug("_fill_track_likes: ignored exception", exc_info=True)
+            warn_ignored()
         ids = [r.get("id") for r in rows if isinstance(r, dict) and r.get("id")]
         if not ids:
             return
@@ -354,7 +354,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 return
             if getattr(self, '_force_revalidate_likes_once', False):
                 try: self._force_revalidate_likes_once = False
-                except Exception: logger.debug("_revalidate_liked_column: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
             row_keys = [k for k in list(getattr(table, "row_to_id", {}).keys())[:max_rows]
                         if table.row_to_id.get(k)]     # same order as ``ids`` (no shift)
             ids = [table.row_to_id[k] for k in row_keys]
@@ -672,7 +672,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     try:
                         table.add_row(saved_cell, (r.get("type") or "").upper(), r.get("title", ""), key=i)
                     except Exception:
-                        logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+                        warn_ignored()
                 table.row_to_uri[i] = r.get("uri")
                 table.row_to_title[i] = f"{r.get('title','')} {GLYPHS['sep']} {r.get('artist','')}"
                 if r.get("id"):
@@ -692,7 +692,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     try:
                         table.add_row(*[r.get(f, "") for f in fields], key=i)
                     except Exception:
-                        logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+                        warn_ignored()
             table.refresh()
             self._restore_table_view(table, cur_coord, saved_y, len(rows) if vis is None else len(vis))
             return
@@ -718,7 +718,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     try:
                         table.add_row(*self._queue_cells(r, i, fields), key=i)
                     except Exception:
-                        logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+                        warn_ignored()
                 table.row_to_uri[i] = r.get("uri")
                 table.row_to_title[i] = f"{r.get('title','')} {GLYPHS['sep']} {r.get('artist','')}"
                 tid = r.get("id") or self._normalize_id_safe(r.get("uri"))
@@ -741,7 +741,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 try:
                     table.add_row(heart, line, key=i)
                 except Exception:
-                    logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+                    warn_ignored()
                 table.row_to_uri[i] = r.get("uri")
                 table.row_to_title[i] = f"{title} {GLYPHS['sep']} {artist}"
                 if r.get("id"):
@@ -791,7 +791,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 try:
                     table.add_row(heart, r.get("title", ""), key=i)
                 except Exception:
-                    logger.debug("_repaint_rows_from_model: ignored exception", exc_info=True)
+                    warn_ignored()
             table.row_to_uri[i] = r.get("uri")
             table.row_to_title[i] = f"{r.get('title','')} {GLYPHS['sep']} {r.get('artist','')}"
             if r.get("id"):
@@ -857,19 +857,19 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                             except Exception:
                                 return k
                 except Exception:
-                    logger.debug("resolve_index: ignored exception", exc_info=True)
+                    warn_ignored()
                 try:
                     cur = self._get_cursor_row(table)
                     if cur is not None:
                         return int(cur)
                 except Exception:
-                    logger.debug("resolve_index: ignored exception", exc_info=True)
+                    warn_ignored()
                 try:
                     u = getattr(table, 'row_to_uri', {}).get(rk) or getattr(table, 'row_to_id', {}).get(rk)
                     if u and ctx_list and u in ctx_list:
                         return int(ctx_list.index(u))
                 except Exception:
-                    logger.debug("resolve_index: ignored exception", exc_info=True)
+                    warn_ignored()
                 return rk
 
             resolved_key = resolve_index(row_key)
@@ -888,7 +888,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 if uri and last.get('uri') and str(uri) == str(last.get('uri')) and (time.time() - float(last.get('ts') or 0)) < 0.8:
                     return
             except Exception:
-                logger.debug("resolve_index: ignored exception", exc_info=True)
+                warn_ignored()
 
             # Cached shuffle state — no blocking get_playback() on the UI thread.
             was_shuffle = bool(getattr(self, '_now_shuffle', False))
@@ -902,13 +902,13 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 if isinstance(mr, dict) and isinstance(mr.get('_pos'), int):
                     ctx_pos = mr['_pos']
             except Exception:
-                logger.debug("resolve_index: ignored exception", exc_info=True)
+                warn_ignored()
 
             def announce(msg, warn=False):
                 try:
                     self.call_from_thread(lambda: self._notify(msg, warn=warn))
                 except Exception:
-                    logger.debug("announce: ignored exception", exc_info=True)
+                    warn_ignored()
 
             # What the queue view calls the context ("Next from: <name>", its Source label).
             try:
@@ -982,7 +982,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
             try:
                 self._notify(_t("[b]Could not play:[/b] {}", rich_escape(playback_reason(err))), warn=True)
             except Exception:
-                logger.debug("worker: ignored exception", exc_info=True)
+                warn_ignored()
             logger.exception("_play_row failed")
 
     def _sync_liked_state_across_tables(self, track_id: str, liked: bool):
@@ -1012,7 +1012,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                             changed = True
                             hit.append(rk)
                         except Exception:
-                            logger.debug("_sync_liked_state_across_tables: ignored exception", exc_info=True)
+                            warn_ignored()
 
                 if changed:
                     try:

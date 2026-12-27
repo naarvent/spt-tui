@@ -23,7 +23,7 @@ except Exception:
 from .. import config
 from ..library import playlist_sort
 from ..library.local_library import atomic_write_json
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..providers.spotify_fmt import SpotifyFmt
 
 from ..i18n import t as _t
@@ -297,7 +297,7 @@ class LibraryMixin(SavedViewsMixin, SettingsFieldsMixin):
                         try:
                             self.pl_list.clear()
                         except Exception:
-                            logger.debug("_paint_empty: ignored exception", exc_info=True)
+                            warn_ignored()
                     try:
                         self.call_from_thread(_paint_empty)
                     except Exception:

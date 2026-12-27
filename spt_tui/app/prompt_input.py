@@ -7,7 +7,7 @@ import threading
 from textual.widgets import Input
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 from .. import config
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..constants import WELCOME
 from ..i18n import t as _t
 
@@ -31,7 +31,7 @@ class PromptInputMixin:
             try:
                 self.help_scroll.focus()       # keep the filter, read the result
             except Exception:
-                logger.debug("on_input_submitted: ignored exception", exc_info=True)
+                warn_ignored()
             return
         if getattr(event.input, "_filter_table", None) is not None:
             self._leave_view_filter()
@@ -59,7 +59,7 @@ class PromptInputMixin:
                 nxt = getattr(self, next_attr, None) if next_attr else None
                 if nxt is not None:
                     try: nxt.focus()
-                    except Exception: logger.debug("on_input_submitted: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                 return
 
             if getattr(self, 'accent_input', None) is event.input:
@@ -139,14 +139,14 @@ class PromptInputMixin:
                 nxt = getattr(self, 'subsonic_user_input', None)
                 if nxt is not None:
                     try: nxt.focus()
-                    except Exception: logger.debug("on_input_submitted: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                 return
             if getattr(self, 'subsonic_user_input', None) is event.input:
                 self._save_plain_setting('subsonic_user', (event.value or "").strip())
                 nxt = getattr(self, 'subsonic_password_input', None)
                 if nxt is not None:
                     try: nxt.focus()
-                    except Exception: logger.debug("on_input_submitted: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                 return
             if getattr(self, 'jellyfin_url_input', None) is event.input:
                 self._save_plain_setting('jellyfin_url', (event.value or "").strip().rstrip('/'))
@@ -217,7 +217,7 @@ class PromptInputMixin:
             try:
                 self._notify(_t("[b]Invalid number for {}.[/b]", label), warn=True)
             except Exception:
-                logger.debug("_save_seek_setting: ignored exception", exc_info=True)
+                warn_ignored()
             return False
         try:
             if not isinstance(config.LOCAL_CFG, dict):
@@ -363,18 +363,18 @@ class PromptInputMixin:
                                 try:
                                     threading.Thread(target=lambda: self._load_playlists(force=True), daemon=True).start()
                                 except Exception:
-                                    logger.debug("_worker_follow: ignored exception", exc_info=True)
+                                    warn_ignored()
                                 panel(_t("[b]Playlist added to your library:[/b] {}", rich_escape(pname)))
                                 try:
                                     self.call_from_thread(lambda: self._notify(_t("[b]Playlist added to your library:[/b] {}", rich_escape(pname))))
                                 except Exception:
-                                    logger.debug("_worker_follow: ignored exception", exc_info=True)
+                                    warn_ignored()
                             else:
                                 panel(_t('[b]Could not add playlist to your library.[/b]'))
                                 try:
                                     self.call_from_thread(lambda: self._notify(_t('[b]Could not add playlist to your library.[/b]'), warn=True))
                                 except Exception:
-                                    logger.debug("_worker_follow: ignored exception", exc_info=True)
+                                    warn_ignored()
                         except Exception:
                             logger.exception('worker_follow failed')
 
@@ -443,20 +443,20 @@ class PromptInputMixin:
                     try:
                         threading.Thread(target=lambda: self._load_playlists(force=True), daemon=True).start()
                     except Exception:
-                        logger.debug("_worker_del: ignored exception", exc_info=True)
+                        warn_ignored()
                     # Back to the menu AND say so (A12).
                     try:
                         self.call_from_thread(_back_if_still_here)
                         self.call_from_thread(lambda: self._notify(_t("[b]Playlist deleted:[/b] {}", rich_escape(pname))))
                     except Exception:
-                        logger.debug("_worker_del: ignored exception", exc_info=True)
+                        warn_ignored()
                 else:
                     def failed():
                         self._notify(_t('[b]Could not delete playlist.[/b]'), warn=True)
                     try:
                         self.call_from_thread(failed)
                     except Exception:
-                        logger.debug("_worker_del: ignored exception", exc_info=True)
+                        warn_ignored()
             except Exception:
                 logger.exception('Delete playlist worker failed')
         threading.Thread(target=_worker_del, args=(pl_id, pl_name), daemon=True).start()
@@ -587,7 +587,7 @@ class PromptInputMixin:
                 if removed:
                     msg += _t(" Deleted {} older copies to fit.", len(removed))
                     try: self._repaint_offline_marks()
-                    except Exception: logger.debug("_save_offline_cap_setting: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                 self._notify(msg)
             try:
                 self.call_from_thread(done)
@@ -605,7 +605,7 @@ class PromptInputMixin:
             try:
                 self._notify(_t('[b]Invalid size for lyrics cache.[/b] Use a number with an explicit unit, e.g. 200 MB or 1 GB.'), warn=True)
             except Exception:
-                logger.debug("_save_lyrics_cache_setting: ignored exception", exc_info=True)
+                warn_ignored()
             return False
         if parsed < config.LYRICS_CACHE_MIN_BYTES or parsed > config.LYRICS_CACHE_MAX_BYTES_LIMIT:
             lo = config.format_size(config.LYRICS_CACHE_MIN_BYTES)
@@ -613,7 +613,7 @@ class PromptInputMixin:
             try:
                 self._notify(_t("[b]Lyrics cache size out of range.[/b] Enter a value between {} and {}.", lo, hi))
             except Exception:
-                logger.debug("_save_lyrics_cache_setting: ignored exception", exc_info=True)
+                warn_ignored()
             return False
         try:
             if not isinstance(config.LOCAL_CFG, dict):
@@ -680,7 +680,7 @@ class PromptInputMixin:
         w = getattr(self, name, None)
         if w is not None:
             try: w.focus()
-            except Exception: logger.debug("_focus_attr: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
 
     def _secret_in_background(self, store_fn, done_fn) -> None:
         """Store a secret off the UI thread (a locked keyring may wait for the user to
@@ -722,7 +722,7 @@ class PromptInputMixin:
             try:
                 self.webdav_password_input.value = ""
             except Exception:
-                logger.debug("_save_webdav_password: ignored exception", exc_info=True)
+                warn_ignored()
             self._notify(_t("[b]WebDAV password saved {}.[/b]", _secret_where(backend)))
         self._secret_in_background(lambda: default_store().set(webdav_account(url, user), value), done)
 
@@ -739,7 +739,7 @@ class PromptInputMixin:
             try:
                 self._notify(_t('[b]Set the Subsonic URL and user before the password.[/b]'), warn=True)
             except Exception:
-                logger.debug("_save_subsonic_password: ignored exception", exc_info=True)
+                warn_ignored()
             return
 
         def done(backend):
@@ -757,7 +757,7 @@ class PromptInputMixin:
                 try:
                     input_widget.value = ""
                 except Exception:
-                    logger.debug("_save_subsonic_password: ignored exception", exc_info=True)
+                    warn_ignored()
         self._secret_in_background(lambda: default_store().set(password_account(url, user), value), done)
 
     def _save_jellyfin_password(self, value: str, input_widget=None) -> None:
@@ -785,7 +785,7 @@ class PromptInputMixin:
                 try:
                     input_widget.value = ""
                 except Exception:
-                    logger.debug("_save_jellyfin_password: ignored exception", exc_info=True)
+                    warn_ignored()
         self._secret_in_background(lambda: default_store().set(password_account(url, user), value), done)
 
     def _save_spicy_key(self, value: str) -> None:
@@ -855,7 +855,7 @@ class PromptInputMixin:
                   'third_party_select', 'librespot_path_input', 'librespot_where_status', 'yt_cookies_input', 'yt_cookies_status',
                   'yt_cookies_select', '_yt_cookies_file_widgets', '_yt_cookie_profiles'):
             try: delattr(self, a)
-            except Exception: logger.debug("_finish_settings: ignored exception", exc_info=True)
+            except AttributeError: pass        # nothing was pending
         msg = _t('[b]Settings saved![/b]')
         if getattr(self, '_provider_settings_changed', False):
             msg += _t('\nPick the provider again (P) to apply the new server settings.')
@@ -881,7 +881,7 @@ class PromptInputMixin:
                 time.sleep(float(getattr(self, "SETTINGS_SAVED_BACK_S", 1.0)))
                 self.call_from_thread(_welcome_again)
             except Exception:
-                logger.debug("_return: ignored exception", exc_info=True)
+                warn_ignored()
         threading.Thread(target=_return, daemon=True).start()
 
     def on_input_changed(self, event: Input.Changed) -> None:

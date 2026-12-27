@@ -6,7 +6,7 @@ from typing import List, Optional
 from textual.widgets import DataTable
 from ..ui.widgets import WrapTable
 from rich.text import Text
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 from ..ui.keymap import esc
 
@@ -167,14 +167,14 @@ class TableColumnsMixin:
         try:
             can_dl = bool(self._cap("can_download"))
         except Exception:
-            logger.debug("_apply_columns: ignored exception", exc_info=True)
+            warn_ignored()
         # Same for the heart when the provider has no likes: dimmed, and its
         # cells stay empty (no lookups) instead of reading as "not liked".
         can_like = True
         try:
             can_like = bool(self._cap("can_like"))
         except Exception:
-            logger.debug("_apply_columns: ignored exception", exc_info=True)
+            warn_ignored()
         keep_labels = [Text(lbl, style=("bold cyan" if can_dl else "#555555")) if lbl == self.DL_LABEL
                        else (Text(lbl, style="#555555") if lbl == "♥" and not can_like else lbl)
                        for lbl in keep_labels]
@@ -183,7 +183,7 @@ class TableColumnsMixin:
                 table.add_column(lbl, width=int(wd))
             except Exception:
                 try: table.add_column(lbl)
-                except Exception: logger.debug("_apply_columns: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
 
     def _refit_after_mount(self, table: DataTable) -> None:
         """Re-fit a freshly mounted table once the layout has settled.
@@ -221,7 +221,7 @@ class TableColumnsMixin:
                 t = WrapTable(zebra_stripes=True, id=(widget_id or "table"))
                 for lbl in col_labels:
                     try: t.add_column(lbl)
-                    except Exception: logger.debug("_create_table_with_full_width: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
                 return t
             except Exception:
                 raise
@@ -251,7 +251,7 @@ class TableColumnsMixin:
                 if int(getattr(col, "width", -1)) != int(wd):
                     col.width = int(wd); changed = True
             except Exception:
-                logger.debug("_recompute_table_widths: ignored exception", exc_info=True)
+                warn_ignored()
         if changed:
             try:
                 table.refresh(layout=True)

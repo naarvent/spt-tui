@@ -19,7 +19,7 @@ from ..i18n import t as _t
 from ..constants import GLYPHS as _GLYPHS
 from ..ui.theming import heart_style as _heart_style
 from .. import config
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..providers.base import Provider
 from ..providers.spotify_fmt import SpotifyFmt
 from .playlist_add import PlaylistAddMixin
@@ -122,7 +122,7 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
                     try:
                         self._notify(_t('[b]Only songs can be added to the queue:[/b] highlight one.'), warn=True)
                     except Exception:
-                        logger.debug("action_queue_track: ignored exception", exc_info=True)
+                        warn_ignored()
                     return
 
             if not uri:
@@ -152,7 +152,7 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
                     try:
                         self.call_from_thread(lambda: self._notify(_t("[b]Could not add to queue:[/b] {}", err_msg), warn=True))
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
                     logger.exception("queue_track failed")
                     return
                 try:
@@ -174,20 +174,20 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
                 try:
                     self.call_from_thread(lambda: self._notify(_t("[b]Added to queue:[/b] {}", rich_escape(title))))
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 rv = getattr(self, "_right_view", None)
                 if rv and rv[0] == "queue":
                     try:
                         self.call_from_thread(self._refresh_queue_table)
                     except Exception:
-                        logger.debug("worker: ignored exception", exc_info=True)
+                        warn_ignored()
             self._queue_add_submit(worker)
         except Exception as e:
             err_msg = rich_escape(str(e))
             try:
                 self._notify(_t("[b]Could not add to queue:[/b] {}", err_msg), warn=True)
             except Exception:
-                logger.debug("worker: ignored exception", exc_info=True)
+                warn_ignored()
             logger.exception("queue_track failed")
 
     def action_open_queue(self):
@@ -209,7 +209,7 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
                 # Already on screen (maybe with focus on the menu): bring the
                 # user back to it without remounting.
                 try: table.focus()
-                except Exception: logger.debug("action_open_queue: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 self.level = self.LVL_VIEW
                 try:
                     self._refresh_queue_table()
@@ -239,10 +239,10 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
         try:
             if getattr(self, '_queue_interval', None):
                 try: self._drop_timer(self._queue_interval)      # F3E-6
-                except Exception: logger.debug("_mount_queue_view: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 self._queue_interval = None
         except Exception:
-            logger.debug("_mount_queue_view: ignored exception", exc_info=True)
+            warn_ignored()
 
         right = self._clear_right()
         # Widget.remove() is asynchronous: wait until the previous view (maybe
@@ -267,7 +267,7 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
         self._refresh_table_title(table)
         right.mount(table)
         try: table.focus()
-        except Exception: logger.debug("_mount_queue_view: ignored exception", exc_info=True)
+        except Exception: warn_ignored()
         self._refit_after_mount(table)
         self.level = self.LVL_VIEW
 
@@ -677,7 +677,7 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
                     try:
                         q = (q or [])[:50]
                     except Exception:
-                        logger.debug("_sp_row: ignored exception", exc_info=True)
+                        warn_ignored()
 
                 try:
                     import time as _time

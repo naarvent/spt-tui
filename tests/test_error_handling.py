@@ -1,6 +1,7 @@
 """What happens to the errors the app swallows: a missing widget is silent, anything else that
 is caught only so the app keeps running is in the log at the default level, once per place."""
 import _isolate  # noqa: F401  (first: isolates the config and data folders)
+import asyncio
 import logging
 import sys
 from types import SimpleNamespace
@@ -9,6 +10,7 @@ from textual.app import ScreenStackError
 from textual.css.query import NoMatches
 
 from spt_tui import config
+from spt_tui.app import SptPy
 from spt_tui.app.navigation import NavigationMixin
 from spt_tui.app.now_bar import NowBarMixin
 from spt_tui.app.search_feedback import SearchFeedbackMixin
@@ -87,7 +89,42 @@ def test_warn_ignored():
         config.logger.removeHandler(keep)
 
 
+async def test_normal_use_is_quiet():
+    """Conditions that happen all the time must not fill the log."""
+    class Prov:
+        name, display_name = "ytmusic", "YouTube Music"
+
+        def has_cached_token(self): return True
+        def user_playlists(self, limit=50, offset=0): return {"items": [], "next": None, "total": 0}
+        def get_playback(self): return {}
+        def recently_played(self, limit=50): return {"items": []}
+        def ensure(self): return self
+
+    class TApp(SptPy):
+        def __init__(self):
+            super().__init__()
+            self.spotify = Prov()
+
+    keep = Keep()
+    app = TApp()
+    async with app.run_test(size=(120, 36)) as pilot:
+        await pilot.pause()
+        config.logger.addHandler(keep)
+        try:
+            app._go_to_menu()                 # nothing pending to delete
+            await pilot.pause()
+            app._go_to_menu()
+            host = SimpleNamespace(lyrics_box=None, query_one=raising(NoMatches), size=SimpleNamespace(width=100))
+            width = NowBarMixin._lyrics_panel_width(host)
+        finally:
+            config.logger.removeHandler(keep)
+    noisy = [x for x in keep.lines if "ignored exception" in x]
+    check("going back to the menu and an unmounted lyrics panel log no warning", not noisy, noisy[:1])
+    check("...and the panel width still has a fallback", width == 56, width)
+
+
 test_missing_widgets()
+asyncio.run(test_normal_use_is_quiet())
 test_warn_ignored()
 print(f"{sum(ok for _, ok in results)}/{len(results)} checks passed")
 sys.exit(0 if all(ok for _, ok in results) else 1)

@@ -7,7 +7,7 @@ import threading
 from textual.widgets import Input, Static, OptionList
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 from .. import config
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t, translate_widget
 from .form_lists import FormOptionList
 from .settings_view import section
@@ -227,7 +227,7 @@ class SettingsFieldsMixin:
                 try:
                     self.spotify.apply_audio_settings()
                 except Exception:
-                    logger.debug("on_option_list_option_selected: ignored exception", exc_info=True)
+                    warn_ignored()
             return
 
         # Audio: normalize
@@ -238,7 +238,7 @@ class SettingsFieldsMixin:
                 try:
                     self.spotify.apply_audio_settings()
                 except Exception:
-                    logger.debug("on_option_list_option_selected: ignored exception", exc_info=True)
+                    warn_ignored()
             return
 
         # Session resume
@@ -287,7 +287,7 @@ class SettingsFieldsMixin:
         try:
             self.call_from_thread(self._set_scrobble_token_status, text)
         except Exception:
-            logger.debug("_scrobble_probe_token: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _set_scrobble_token_status(self, text: str) -> None:
         w = getattr(self, 'scrobble_token_status', None)
@@ -318,7 +318,7 @@ class SettingsFieldsMixin:
             try:
                 self.call_from_thread(self._set_spicy_key_status, text)
             except Exception:
-                logger.debug("probe: ignored exception", exc_info=True)
+                warn_ignored()
         threading.Thread(target=probe, daemon=True).start()
         return [section('Word-by-word lyrics (Spicy Lyrics)'),
                 Static('Word-by-word lyrics source (Spicy Lyrics API; needs your own free key). '
@@ -397,7 +397,7 @@ class SettingsFieldsMixin:
         try:
             self.call_from_thread(self._set_ytdlp_status, _t("Installed via: {}. {}", inst.label, text))
         except Exception:
-            logger.debug("_ytdlp_refresh_status: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _set_ytdlp_status(self, text: str) -> None:
         w = getattr(self, 'ytdlp_status', None)
@@ -412,7 +412,7 @@ class SettingsFieldsMixin:
                                   + rich_escape(res.message + (_t(" Now {}.", res.version) if res.ok and res.version else '')),
                                   warn=not res.ok)
         except Exception:
-            logger.debug("_ytdlp_update_worker: ignored exception", exc_info=True)
+            warn_ignored()
         self._ytdlp_refresh_status(False)
         # The tools just arrived (the Windows app: yt-dlp and ytmusicapi in the data folder): a
         # YouTube Music provider that could not start without them is started again, no restart.
@@ -442,7 +442,7 @@ class SettingsFieldsMixin:
                 self.call_from_thread(self._notify, f'[b]yt-dlp {rich_escape(latest)} is available[/b] '
                                       f'(you have {rich_escape(cur)}). Settings > yt-dlp to update.', seconds=10)
             except Exception:
-                logger.debug("_ytdlp_startup_check: ignored exception", exc_info=True)
+                warn_ignored()
 
     def _offline_settings_widgets(self) -> list:
         """Offline downloads: the size cap (only for providers that download)."""
@@ -458,7 +458,7 @@ class SettingsFieldsMixin:
             if st is not None:
                 where = _t(" Stored in {}.", st.root)
         except Exception:
-            logger.debug("_offline_settings_widgets: ignored exception", exc_info=True)
+            warn_ignored()
         lo, hi = config.format_size(offline.OFFLINE_MIN_BYTES), config.format_size(offline.OFFLINE_MAX_BYTES_LIMIT)
         return [section('Offline downloads'),
                 *self._settings_field('Offline space', self.offline_cap_input,

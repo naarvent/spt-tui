@@ -12,7 +12,7 @@ try:
     import pyfiglet
 except Exception:
     pyfiglet = None
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..constants import USE_ASCII
 from ..providers.spotify_fmt import SpotifyFmt
 from ..i18n import t as _t
@@ -50,8 +50,8 @@ class NowBarMixin:
                     w = int(getattr(cs, "width", 0) or 0) if cs else 0
                     if w > 0:
                         return w
-            except Exception:
-                logger.debug("_lyrics_panel_width: ignored exception", exc_info=True)
+            except (QueryError, ScreenStackError):
+                continue                      # not mounted yet
         try:
             return max(10, int(getattr(self.size, "width", 80) or 80) - 44)
         except Exception:
@@ -446,7 +446,7 @@ class NowBarMixin:
                 try:
                     lock.release()
                 except Exception:
-                    logger.debug("paint: ignored exception", exc_info=True)
+                    warn_ignored()
 
         # This only reads cached state (no I/O): from the UI thread (the 0.5 s
         # tick) it paints right here. A thread per tick was 2 threads/s for nothing.

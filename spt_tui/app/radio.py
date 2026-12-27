@@ -19,7 +19,7 @@ from typing import Dict, List, Optional
 from textual.widgets import DataTable, ListView
 from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A5/C5)
 
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..providers.base import ProviderError, ProviderUnsupported, RADIO_SEEDS
 from ..i18n import t as _t
 
@@ -132,7 +132,7 @@ class RadioMixin:
             try:
                 self.call_from_thread(paint)
             except Exception:
-                logger.debug("paint: ignored exception", exc_info=True)
+                warn_ignored()
         import inspect
         try:
             takes_progress = "on_progress" in inspect.signature(prov.radio).parameters

@@ -9,7 +9,7 @@ from textual.containers import Container
 from textual.css.query import NoMatches
 from rich.text import Text
 from ..i18n import t as _t
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..constants import GLYPHS
 from ..ui.widgets import SearchPanel
 
@@ -104,7 +104,7 @@ class SearchGridMixin:
                 if int(getattr(col, "width", -1)) != int(wd):
                     col.width = int(wd); changed = True
             except Exception:
-                logger.debug("_refit_grid_panel: ignored exception", exc_info=True)
+                warn_ignored()
         if changed:
             table.refresh(layout=True)
 
@@ -129,12 +129,12 @@ class SearchGridMixin:
         try:
             table.clear(columns=True)
         except Exception:
-            logger.debug("_fill_grid_panel: ignored exception", exc_info=True)
+            warn_ignored()
         # Fresh results start in panel-selection mode: no row cursor shown.
         try:
             table.show_cursor = False
         except Exception:
-            logger.debug("_fill_grid_panel: ignored exception", exc_info=True)
+            warn_ignored()
         is_songs = (panel_key == "songs")
         _, keep_labels, widths = self._fit_grid_panel(table, panel_key)
         self._apply_columns(table, keep_labels, widths)
@@ -182,7 +182,7 @@ class SearchGridMixin:
                 tbl.show_header = False
                 self._fill_grid_panel(tbl, pk, rows_by[pk])
                 try: tbl._search_token = my_search_token
-                except Exception: logger.debug("_render_search_grid: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
                 panel = Container(tbl, id=f"panel_{pk}", classes="search-panel")
                 panel_widgets.append((panel, title))
             grid = Container(*[p for p, _ in panel_widgets], id="search_grid")
@@ -190,7 +190,7 @@ class SearchGridMixin:
             right.mount(grid)
             for panel, title in panel_widgets:
                 try: panel.border_title = _t(title)
-                except Exception: logger.debug("_render_search_grid: ignored exception", exc_info=True)
+                except Exception: warn_ignored()
         else:
             grid.set_class(stacked, "-stacked")
             for pk, _ in self._GRID_SPECS:
@@ -198,7 +198,7 @@ class SearchGridMixin:
                 if t is not None:
                     self._fill_grid_panel(t, pk, rows_by[pk])
                     try: t._search_token = my_search_token
-                    except Exception: logger.debug("_render_search_grid: ignored exception", exc_info=True)
+                    except Exception: warn_ignored()
 
         if may_focus():
             self.level = self.LVL_VIEW
@@ -206,7 +206,7 @@ class SearchGridMixin:
         self._grid_mode = "select"
         # Results are up: clear any 'Searching…' indicator on the frame.
         try: self.right_panel.border_title = ""
-        except Exception: logger.debug("_render_search_grid: ignored exception", exc_info=True)
+        except Exception: warn_ignored()
 
         # Focus and the liked lookup must wait until the freshly-mounted panels
         # are actually in the tree (a just-mounted widget can't take focus, and
@@ -269,12 +269,12 @@ class SearchGridMixin:
         try:
             t.show_cursor = (getattr(self, "_grid_mode", "select") == "content")
         except Exception:
-            logger.debug("_focus_grid_panel: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             t.focus()
         except Exception:
             try: self.set_focus(t)
-            except Exception: logger.debug("_focus_grid_panel: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
         # Focusing a panel means we are inside the results view; keep the level
         # in sync so the app's edge handlers (e.g. Right on a right-edge panel)
         # behave as a view, not as the section menu.
@@ -296,11 +296,11 @@ class SearchGridMixin:
             row = 0 if row is None else max(0, min(int(row), int(t.row_count) - 1))
             t.move_cursor(row=row, column=0, animate=False)
         except Exception:
-            logger.debug("_grid_enter_content: ignored exception", exc_info=True)
+            warn_ignored()
         try:
             t.focus()
         except Exception:
-            logger.debug("_grid_enter_content: ignored exception", exc_info=True)
+            warn_ignored()
 
     def _grid_exit_to_select(self, panel_key: str) -> None:
         """Step back out of a panel's rows to panel selection (Left/Right in
@@ -309,9 +309,9 @@ class SearchGridMixin:
         t = self._grid_panel_table(panel_key)
         if t is not None:
             try: t.show_cursor = False
-            except Exception: logger.debug("_grid_exit_to_select: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
             try: t.focus()
-            except Exception: logger.debug("_grid_exit_to_select: ignored exception", exc_info=True)
+            except Exception: warn_ignored()
 
     GRID_FOCUS_RETRY_S = 0.05
     GRID_FOCUS_WINDOW_S = 4.0
@@ -429,7 +429,7 @@ class SearchGridMixin:
             try:
                 self.call_from_thread(apply)
             except Exception:
-                logger.debug("apply: ignored exception", exc_info=True)
+                warn_ignored()
 
         threading.Thread(target=worker, daemon=True).start()
 

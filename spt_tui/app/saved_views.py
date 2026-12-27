@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..providers.spotify_fmt import SpotifyFmt
 from ..providers.base import liked_signature
 from ..i18n import t as _t
@@ -92,7 +92,7 @@ class SavedViewsMixin:
             try:
                 self._right_view = (rv[0], rv[1], rv[2], None)
             except Exception:
-                logger.debug("_stream_library_view: ignored exception", exc_info=True)
+                warn_ignored()
 
         if getattr(self, "_lib_cache", None) is None:
             self._lib_cache = {}

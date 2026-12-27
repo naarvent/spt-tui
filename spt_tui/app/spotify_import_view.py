@@ -26,7 +26,7 @@ from ..ui.keymap import esc as rich_escape  # Textual-safe: escapes every "[" (A
 
 from .. import config
 from ..spotify import spotify_import as si
-from ..config import logger
+from ..config import logger, warn_ignored
 from ..i18n import t as _t
 
 IMPORT_ENTRY = "Import from Spotify"
@@ -201,7 +201,7 @@ class SpotifyImportMixin:
                 try:
                     self.call_from_thread(self._show_import_read_error, msg)
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 return
             try:
                 self.call_from_thread(self._show_import_selection, source, summary, mark, True)
@@ -346,7 +346,7 @@ class SpotifyImportMixin:
                 try:
                     self.call_from_thread(self._show_import_read_error, msg)
                 except Exception:
-                    logger.debug("worker: ignored exception", exc_info=True)
+                    warn_ignored()
                 return
             try:
                 self.call_from_thread(self._show_import_selection, source, summary, mark)
@@ -456,7 +456,7 @@ class SpotifyImportMixin:
             try:
                 self._job_bar_threadsafe(msg)
             except Exception:
-                logger.debug("progress: ignored exception", exc_info=True)
+                warn_ignored()
 
         def worker():
             result = None
