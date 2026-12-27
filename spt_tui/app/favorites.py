@@ -452,11 +452,11 @@ class FavoritesMixin:
                 typ = 'track'
             rid = item_id or (self.spotify._normalize_track_id(uri) if uri else None)
 
-            if typ in ('track', 'single', ''):
+            if typ in ('track', ''):
                 if not rid:
                     self._notify(_t('[b]Could not determine track id[/b]'), warn=True); return
                 self._toggle_track_favorite(rid, table, row)
-            elif typ == 'album':
+            elif typ in ('album', 'single'):
                 if not rid:
                     self._notify(_t('[b]Could not determine album id[/b]'), warn=True); return
                 self._toggle_saved_item(sp, rid,

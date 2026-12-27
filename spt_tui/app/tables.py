@@ -412,7 +412,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                 if not rid:
                     continue
                 rtype = (rtype or '').lower()
-                if rtype == 'album':
+                if rtype in ('album', 'single'):   # a "single" row (artist page, /SNG) is an album
                     by_type['album'].append(rid); row_for.setdefault(('album', rid), []).append(rk)
                 elif rtype in ('episode',):
                     by_type['episode'].append(rid); row_for.setdefault(('episode', rid), []).append(rk)
@@ -420,7 +420,7 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     by_type['podcast'].append(rid); row_for.setdefault(('podcast', rid), []).append(rk)
                 elif rtype in ('artist',):
                     by_type['artist'].append(rid); row_for.setdefault(('artist', rid), []).append(rk)
-                elif rtype in ('track', 'single'):
+                elif rtype == 'track':
                     by_type['track'].append(rid); row_for.setdefault(('track', rid), []).append(rk)
                 elif rtype == 'playlist' and hasattr(sp, 'current_user_follows_playlists_contains'):
                     by_type['playlist'].append(rid); row_for.setdefault(('playlist', rid), []).append(rk)

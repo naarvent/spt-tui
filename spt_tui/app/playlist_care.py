@@ -42,7 +42,9 @@ class PlaylistCareMixin:
                     self._io_say(_t("[b]Removed {} repeats.[/b] Copy of how it was: {}", n,
                                     rich_escape(saved["json"])), seconds=12)
                     return
-                dups, missing = playlist_tools.check(playlist_tools.entries(prov, pid))
+                rows = playlist_tools.entries(prov, pid)
+                playlist_tools.mark_unavailable(prov, pid, rows)
+                dups, missing = playlist_tools.check(rows)
                 text = _t("{} repeated songs, {} unavailable.", len(dups), missing)
                 if dups:
                     self._dups_armed = (pid, time.monotonic())

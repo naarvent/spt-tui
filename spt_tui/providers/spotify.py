@@ -1173,6 +1173,19 @@ class SpotifyProvider(SpotifyFeedMixin, Provider):
         # An empty answer (204 / None from spotipy) is an empty page, not a crash.
         return self.ensure().playlist_items(playlist_id, limit=limit, offset=offset) or {}
 
+    def playlist_playable(self, playlist_id) -> list:
+        """``is_playable`` of each entry, in order. Spotify only says it when asked for a market, and
+        then may answer with another track id, so this is a read apart from the one that edits."""
+        out, offset = [], 0
+        while True:
+            page = self.ensure().playlist_items(playlist_id, limit=100, offset=offset, market="from_token",
+                                                fields="items(item(is_playable),track(is_playable)),next") or {}
+            items = page.get("items") or []
+            out += [((it or {}).get("item") or (it or {}).get("track") or {}).get("is_playable") for it in items]
+            offset += len(items)
+            if not items or not page.get("next"):
+                return out
+
     def saved_tracks(self, limit=50, offset=0):
         return self.ensure().current_user_saved_tracks(limit=limit, offset=offset) or {}
 

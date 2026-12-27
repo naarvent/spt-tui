@@ -103,11 +103,19 @@ def backup(args) -> int:
     if spotify and not provider.has_cached_token():
         print("sign in to Spotify in the app first", file=sys.stderr)
         return 1
-    me = (provider.ensure().current_user() or {}).get("id") if spotify else None
+    try:
+        me = (provider.ensure().current_user() or {}).get("id") if spotify else None
+    except Exception as exc:
+        print(f"could not reach the account: {type(exc).__name__}", file=sys.stderr)
+        return 1
     directory = args[0] if args else None
-    offset, done, skipped = 0, 0, 0
+    offset, done, skipped, failed = 0, 0, 0, 0
     while True:
-        page = provider.user_playlists(limit=50, offset=offset) or {}
+        try:
+            page = provider.user_playlists(limit=50, offset=offset) or {}
+        except Exception as exc:
+            print(f"could not list the playlists: {type(exc).__name__}", file=sys.stderr)
+            return 1
         items = page.get("items") or []
         for p in items:
             if not p or not p.get("id"):
@@ -121,12 +129,13 @@ def backup(args) -> int:
                 print(f"{res['count']:5d}  {res['m3u']}")
                 done += 1
             except Exception as exc:
+                failed += 1
                 print(f"failed: {p.get('name')}: {type(exc).__name__}", file=sys.stderr)
         offset += len(items)
         if not items or not page.get("next"):
             break
     print(f"{done} playlists saved" + (f", {skipped} of other people left out" if skipped else ""))
-    return 0
+    return 1 if failed else 0
 
 
 def run_command(argv) -> int:

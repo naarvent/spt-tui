@@ -118,7 +118,7 @@ class QueueDevicesMixin(DevicesViewMixin, PlaylistAddMixin):
             fid = getattr(focused, 'id', '')
             if fid == 'search_table':
                 rtype = getattr(focused, 'row_to_type', {}).get(row)
-                if rtype not in (None, 'track', 'single'):
+                if rtype not in (None, 'track'):
                     try:
                         self._notify(_t('[b]Only songs can be added to the queue:[/b] highlight one.'), warn=True)
                     except Exception:

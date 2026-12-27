@@ -22,6 +22,22 @@ def entries(provider, playlist_id: str) -> List[dict]:
             return out
 
 
+def mark_unavailable(provider, playlist_id: str, rows: List[dict]) -> None:
+    """Ask which entries cannot be played here; without an answer they stay as they were."""
+    ask = getattr(provider, "playlist_playable", None)
+    if not callable(ask):
+        return
+    try:
+        flags = ask(playlist_id)
+    except Exception:
+        logger.warning("playlist check: could not ask what is playable", exc_info=True)
+        return
+    if len(flags) == len(rows):             # edited between the two reads: do not guess
+        for row, flag in zip(rows, flags):
+            if flag is False:
+                row["playable"] = False
+
+
 def check(rows: List[dict]) -> Tuple[List[str], int]:
     """(uris that appear more than once, how many entries are unavailable). Local files are left
     alone: the Web API cannot add them back."""
@@ -51,13 +67,21 @@ def remove_duplicates(provider, playlist_id: str) -> int:
         final.append(r["uri"])
     sp = provider.ensure()
     gone = len(rows) - len(final)
-    for start in range(0, len(dups), 100):
-        sp.playlist_remove_all_occurrences_of_items(playlist_id, dups[start:start + 100])
+    removed, error = [], None
+    try:
+        for start in range(0, len(dups), 100):
+            sp.playlist_remove_all_occurrences_of_items(playlist_id, dups[start:start + 100])
+            removed += dups[start:start + 100]
+    except Exception as exc:
+        if not removed:
+            raise
+        error = exc                         # put back what was already removed, then report it
     failed = []
-    for uri in sorted(dups, key=final.index):    # ascending: each lands where it was
+    for uri in sorted(removed, key=final.index):    # ascending: each lands where it was
         for _attempt in (1, 2, 3):
             try:
-                sp.playlist_add_items(playlist_id, [uri], position=final.index(uri))
+                # the songs that could not be put back are not there to count
+                sp.playlist_add_items(playlist_id, [uri], position=final.index(uri) - len(failed))
                 break
             except Exception:
                 logger.warning("duplicates: could not put a song back", exc_info=True)
@@ -65,4 +89,6 @@ def remove_duplicates(provider, playlist_id: str) -> int:
             failed.append(uri)
     if failed:
         raise RuntimeError(f"{len(failed)} songs could not be put back; the playlist was exported first")
+    if error is not None:
+        raise error
     return gone

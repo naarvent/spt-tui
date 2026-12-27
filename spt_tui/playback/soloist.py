@@ -21,6 +21,7 @@ import tarfile
 import tempfile
 import threading
 import zipfile
+import zlib
 from typing import Optional
 
 from ..config import logger
@@ -89,7 +90,7 @@ def install_archive(archive: str, cache_dir: str) -> str:
         path = os.path.join(dest, name)
         os.replace(tmp, path)
         return path
-    except (tarfile.TarError, zipfile.BadZipFile, EOFError) as exc:
+    except (tarfile.TarError, zipfile.BadZipFile, EOFError, zlib.error) as exc:
         raise ValueError("the archive is damaged or unfinished") from exc
     finally:
         if os.path.exists(tmp):
@@ -229,10 +230,13 @@ class SoloistPlayer(LocalPlayer):
     def authenticate(self) -> bool:
         """No browser: start it and wait for the user to pick the device in a Spotify app."""
         if not self.is_running():
+            self.last_error = None              # not an error of an earlier run
             if not self._spawn(login=True):
                 return False
             threading.Thread(target=self._drain, args=(self._proc,), daemon=True, name="spt-soloist-log").start()
         proc = self._proc
+        if proc is None:
+            return False                        # stopped meanwhile
         self._emit("pair", {"name": self._name})
         deadline = self._now() + self.OAUTH_WAIT_SECONDS
         while self._now() < deadline:
