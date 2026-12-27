@@ -92,6 +92,7 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("toggle_favorite", "f", "Favorite", "Like / unlike · save or follow an album, artist, playlist", S_LIB),
     KeyDef("add_to_playlist", "ctrl+shift+p", "Add to Playlist", "Add the track (or a whole album / playlist) to a playlist", S_LIB),
     KeyDef("save_to_playlist", "F", "Save to…", "Save the song playing (or the highlighted one) to a playlist you choose", S_LIB),
+    KeyDef("open_in_spotify", "z", "Open in Spotify", "Open the highlighted item (or the song playing) in Spotify", S_LIB),
     KeyDef("toggle_multi_add", "ctrl+l", "Multi-Add", "Multi-Add: mark songs of the list (Enter, Shift+↑↓, a, i, u) and add them to a playlist", S_LIB),
     KeyDef("sort_playlist", "s", "Sort", "Sort the open list (next column)", S_LIB),
     KeyDef("reverse_playlist_sort", "S", "Sort ↑↓", "Reverse the sort", S_LIB),

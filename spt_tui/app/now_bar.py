@@ -374,6 +374,9 @@ class NowBarMixin:
                             badge, badge_markup = self._rate_limit_badge()
                             if badge:
                                 labeled, labeled_markup = badge + labeled, badge_markup + labeled_markup
+                            if getattr(self.spotify, "name", None) == "spotify":
+                                # Attribution (Developer Policy II.4.1): who supplies the song.
+                                labeled, labeled_markup = "Spotify  " + labeled, "[b]Spotify[/b]  " + labeled_markup
 
                             # The indicators sit flush with the right edge of the
                             # line, which is the same edge as the progress bar's

@@ -2697,6 +2697,14 @@ ES: Dict[str, str] = {
         'Si no aceptas, spt-tui sigue funcionando con tus otras fuentes.',
     'I accept':
         'Acepto',
+    'Open in Spotify':
+        'Abrir en Spotify',
+    'Open the highlighted item (or the song playing) in Spotify':
+        'Abrir en Spotify lo resaltado (o la canción que suena)',
+    'Open in Spotify works with the Spotify source.':
+        'Abrir en Spotify funciona con la fuente Spotify.',
+    '[b]Nothing to open:[/b] play a song, or highlight a row.':
+        '[b]Nada que abrir:[/b] pon una canción o resalta una fila.',
     'Delete all of the above':
         'Borrar todo lo anterior',
     "Kept on this computer, in the data folder: caches, the listening history, saved sessions, logs and sign-ins. Settings, keys, your local library and downloads are never deleted here. Keys in the system keyring stay there (remove them in each account's page).":

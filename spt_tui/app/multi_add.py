@@ -43,6 +43,18 @@ ESC_ARM_S = 3.0                       # the second Esc must come within this
 # --------------------------------------------------------------------------- #
 # Rows of a list (pure, tested)
 # --------------------------------------------------------------------------- #
+def spotify_web_url(uri: str, typ: str = "track") -> str:
+    """``spotify:album:ID`` (or a bare id of kind ``typ``) as its open.spotify.com page; "" if it has none."""
+    parts = str(uri or "").split(":")
+    if parts[0] == "spotify" and len(parts) >= 3:
+        typ, ident = parts[-2], parts[-1]
+    else:
+        ident = str(uri or "")
+    if typ not in ("track", "album", "artist", "playlist", "episode", "show") or not ident.isalnum():
+        return ""
+    return f"https://open.spotify.com/{typ}/{ident}"
+
+
 def rows_from_table(table) -> List[dict]:
     """The songs of a content table that a playlist can take, in the order on
     screen; with a "/" filter, only the rows it shows. Each row:
@@ -600,6 +612,36 @@ class MultiAddMixin:
                 "recent": _t("Save the last played song, [b]{}[/b], to:", song)}.get(
                     target["source"]) or _t("Save the highlighted song, [b]{}[/b], to:", song)
         self._pick_playlist(what, [uri], label=target["title"] or uri)
+
+    # -- z: link back to Spotify (Developer Policy II.4.2) -------------- #
+    def _spotify_web_url(self) -> str:
+        """open.spotify.com address of the highlighted row, else of the song playing."""
+        uri = typ = ""
+        focused = getattr(self, "focused", None)
+        if isinstance(focused, DataTable):
+            row = self._get_cursor_row(focused)
+            if row is not None:
+                uri = str((getattr(focused, "row_to_uri", None) or {}).get(row)
+                          or (getattr(focused, "row_to_id", None) or {}).get(row) or "")
+                typ = str((getattr(focused, "row_to_type", None) or {}).get(row) or "track")
+        if not uri:
+            cur = getattr(self, "_bar_last_track", None) or {}
+            uri, typ = str(cur.get("uri") or cur.get("id") or ""), str(cur.get("type") or "track")
+        return spotify_web_url(uri, typ)
+
+    def action_open_in_spotify(self) -> None:
+        if self._modal_open():
+            return
+        if getattr(getattr(self, "spotify", None), "name", None) != "spotify":
+            self._notify(_t("Open in Spotify works with the Spotify source."), warn=True)
+            return
+        url = self._spotify_web_url()
+        if not url:
+            self._notify(_t("[b]Nothing to open:[/b] play a song, or highlight a row."), warn=True)
+            return
+        opened = self._open_url_in_browser(url)
+        if opened is False:
+            self._notify(url, seconds=15)
 
     # -- Ctrl+L: Multi-Add ------------------------------------------------ #
     def action_toggle_multi_add(self) -> None:

@@ -51,5 +51,11 @@ check("disconnect = sign-in, caches and history", _groups_of("disconnect") == ("
 check("all = every group", _groups_of("all") == tuple(privacy.GROUPS))
 check("a single row stays single", _groups_of("logs") == ("logs",))
 
+from spt_tui.app.multi_add import spotify_web_url
+
+check("a track URI gives its page", spotify_web_url("spotify:track:abc123") == "https://open.spotify.com/track/abc123")
+check("a bare album id too", spotify_web_url("abc", "album") == "https://open.spotify.com/album/abc")
+check("a local file has none", spotify_web_url("/home/x/a.mp3") == "" and spotify_web_url("spotify:local:a:b") == "")
+
 print(f"{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)
