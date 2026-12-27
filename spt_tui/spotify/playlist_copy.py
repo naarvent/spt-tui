@@ -21,6 +21,7 @@ from ..library.local_library import atomic_write_json
 
 LINKS_FILE = "playlist_links.json"
 AUTO_KEY = "sync_copies_on_start"
+FIELDS = "items(item(uri),track(uri)),next"      # only what is used: far smaller answers
 MAX_COVER = 256 * 1024          # Spotify's limit for the base64 body
 PLAYABLE = ("spotify:track:", "spotify:episode:")
 
@@ -66,7 +67,7 @@ def is_own(provider, playlist_id: str) -> bool:
 def _uris(provider, playlist_id: str) -> List[str]:
     out, offset = [], 0
     while True:
-        page = provider.playlist_items(playlist_id, limit=100, offset=offset) or {}
+        page = provider.playlist_items(playlist_id, limit=100, offset=offset, fields=FIELDS) or {}
         items = page.get("items") or []
         for it in items:
             t = (it or {}).get("item") or (it or {}).get("track") or {}
@@ -138,19 +139,22 @@ def _copy(provider, source_id: str, *, get=None) -> dict:
             "cover": _copy_cover(provider, source, new["id"], get=get)}
 
 
-def _sync(provider, source_id: str) -> int:
+def _sync(provider, source_id: str, verify: bool) -> int:
     """Add to the copy what is new in the source since the last time. Returns how many."""
     data = links()
     link = data.get(source_id)
     if not link:
         return 0
+    source = provider.playlist(source_id) or {}
+    snapshot = source.get("snapshot_id") or ""
+    unchanged = bool(snapshot) and snapshot == link.get("snapshot")
+    if unchanged and not verify:
+        return 0                            # at start: one request per unchanged copy
     if not _still_mine(provider, link["copy"]):
         del data[source_id]                 # deleted in Spotify: the next C makes a new one
         _save(data)
         raise RuntimeError(_t("That copy no longer exists; press the key again to make a new one."))
-    source = provider.playlist(source_id) or {}
-    snapshot = source.get("snapshot_id") or ""
-    if snapshot and snapshot == link.get("snapshot"):
+    if unchanged:
         return 0
     uris = _uris(provider, source_id)
     have = set(link.get("seen") or []) | set(_uris(provider, link["copy"]))
@@ -184,9 +188,9 @@ def copy(provider, source_id: str, *, get=None) -> dict:
         return _copy(provider, source_id, get=get)
 
 
-def sync(provider, source_id: str) -> int:
+def sync(provider, source_id: str, *, verify: bool = True) -> int:
     with _LOCK:
-        return _sync(provider, source_id)
+        return _sync(provider, source_id, verify)
 
 
 def sync_all(provider) -> int:
@@ -194,7 +198,7 @@ def sync_all(provider) -> int:
     total = 0
     for source_id in list(links()):
         try:
-            total += sync(provider, source_id)
+            total += sync(provider, source_id, verify=False)
         except Exception:
             logger.warning("playlist copy: a sync failed", exc_info=True)
     return total

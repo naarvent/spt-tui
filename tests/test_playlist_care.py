@@ -16,7 +16,7 @@ class Fake:
     def __init__(self, rows):
         self.rows = list(rows)
 
-    def playlist_items(self, pid, limit=100, offset=0):
+    def playlist_items(self, pid, limit=100, offset=0, fields=None):
         page = self.rows[offset:offset + limit]
         return {"items": [{"item": {"uri": u, "is_playable": u != "spotify:track:gone"}} for u in page],
                 "next": offset + limit < len(self.rows)}

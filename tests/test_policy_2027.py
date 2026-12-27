@@ -67,5 +67,28 @@ check("Spotify data older than 30 days is dropped, the match stays",
       "src" not in tracks["old"] and tracks["old"]["track"] == {"id": "y"})
 check("fresh data stays; undated data starts its 30 days", "src" in tracks["new"] and tracks["undated"]["at"] == now)
 
+from types import SimpleNamespace
+
+from spt_tui.app import playback
+
+clock = [1000.0]
+playback._mono = lambda: clock[0]
+prov = SimpleNamespace(rate_limit_left=lambda: 0, state_changed_at=lambda: 0.0)
+host = SimpleNamespace(spotify=prov, _sync_last_mono=0.0, _sync_last_prov=prov, _now_internal_is_playing=False)
+for name in ("SYNC_REMOTE_PLAYING", "SYNC_REMOTE_IDLE", "POLL_PLAYING_RANGE", "POLL_IDLE_RANGE",
+             "SYNC_LONG_IDLE_AFTER", "SYNC_LONG_IDLE"):
+    setattr(host, name, getattr(playback.PlaybackMixin, name))
+host._poll_interval = lambda playing: playback.PlaybackMixin._poll_interval(host, playing)
+
+
+def due(after):
+    host._sync_last_mono = clock[0] - after
+    return playback.PlaybackMixin._sync_due(host)
+
+
+check("idle: every 15 s", due(16))
+clock[0] += 400
+check("forgotten for 5 min: not every 15 s any more", not due(16) and due(46))
+
 print(f"{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

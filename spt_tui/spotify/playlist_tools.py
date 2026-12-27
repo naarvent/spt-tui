@@ -10,7 +10,8 @@ def entries(provider, playlist_id: str) -> List[dict]:
     """``[{"uri", "name", "playable"}]`` in playlist order (a song Spotify no longer has: uri "")."""
     out, offset = [], 0
     while True:
-        page = provider.playlist_items(playlist_id, limit=100, offset=offset) or {}
+        page = provider.playlist_items(playlist_id, limit=100, offset=offset,
+                                       fields="items(item(uri,name,is_playable),track(uri,name,is_playable)),next") or {}
         items = page.get("items") or []
         for it in items:
             t = (it or {}).get("item") or (it or {}).get("track") or {}

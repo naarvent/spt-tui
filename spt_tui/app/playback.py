@@ -254,6 +254,8 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
     SYNC_REMOTE_IDLE = 15.0
     POLL_PLAYING_RANGE = (2, 60)
     POLL_IDLE_RANGE = (5, 300)
+    SYNC_LONG_IDLE_AFTER = 300.0      # nothing playing for this long: ask less often
+    SYNC_LONG_IDLE = 45.0
 
     def _poll_interval(self, playing: bool) -> float:
         """Seconds between Spotify playback polls (from the config, clamped)."""
@@ -284,6 +286,7 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
         try:
             changed = getattr(prov, "state_changed_at", None)
             if callable(changed) and float(changed()) > last and now - float(changed()) >= 0.3:
+                self._idle_since = None
                 return True                   # we just played / skipped / seeked: look again
         except Exception:
             logger.debug("_sync_due: state_changed_at failed", exc_info=True)
@@ -299,7 +302,16 @@ class PlaybackMixin(FavoritesMixin, NowBarMixin):
                     return True               # its next song has to be queued before it ends
             except Exception:
                 logger.debug("_sync_due: position failed", exc_info=True)
-        return now - last >= self._poll_interval(playing)
+        interval = self._poll_interval(playing)
+        if playing:
+            self._idle_since = None
+        else:
+            since = getattr(self, "_idle_since", None)
+            if since is None:
+                self._idle_since = now
+            elif now - since >= self.SYNC_LONG_IDLE_AFTER:
+                interval = max(interval, self.SYNC_LONG_IDLE)     # left open and forgotten
+        return now - last >= interval
 
     def _sync_playback(self, force: bool = False) -> None:
         # Runs off a 1.5s timer (main thread); do the network fetch on a worker

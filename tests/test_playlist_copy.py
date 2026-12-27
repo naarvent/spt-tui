@@ -20,7 +20,7 @@ class Fake:
     def playlist(self, pid):
         return {"name": "Theirs", "snapshot_id": self.snap, "owner": {"id": "them"}}
 
-    def playlist_items(self, pid, limit=100, offset=0):
+    def playlist_items(self, pid, limit=100, offset=0, fields=None):
         rows = self.lists[pid][offset:offset + limit]
         return {"items": [{"item": {"uri": u}} for u in rows], "next": offset + limit < len(self.lists[pid])}
 
