@@ -16,6 +16,7 @@ LOG_LEVELS = ("debug", "info", "warning", "error")
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="spt", description=_t("Terminal music client (Spotify, YouTube Music, Subsonic, Jellyfin, local files)."))
+    p.epilog = "commands: spt now [--waybar] | next | prev | toggle | doctor | theme import FILE | backup [DIR]"
     p.add_argument("-V", "--version", action="store_true", help="print the version and exit")
     p.add_argument("-p", "--provider", choices=PROVIDERS,
                    help="music source for this run (overrides the saved one)")
@@ -33,6 +34,9 @@ def main() -> None:
     if any(a in ("--version", "-V") for a in argv):
         print(f"spt-tui {__version__}")
         return
+    from .cli import COMMANDS, run_command
+    if argv and argv[0] in COMMANDS:
+        sys.exit(run_command(argv))
     args = build_parser().parse_args(argv)
     # SPT_PROVIDER is read when the provider is chosen (later): the env var is enough.
     if args.provider:

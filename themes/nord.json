@@ -1,0 +1,15 @@
+{
+  "primary": "#88c0d0",
+  "secondary": "#81a1c1",
+  "accent": "#8fbcbb",
+  "foreground": "#d8dee9",
+  "background": "#2e3440",
+  "surface": "#3b4252",
+  "panel": "#434c5e",
+  "dim": "#3b4252",
+  "sel": "#3b4252",
+  "sel2": "#434c5e",
+  "sel3": "#4c566a",
+  "text_hi": "#eceff4",
+  "muted": "#7b88a1"
+}

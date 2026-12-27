@@ -5,11 +5,17 @@ the same structure (frames, titles, selection tints, text) in that hue. Pure fun
 app needed: ``build_theme`` returns a ``textual.theme.Theme``."""
 from __future__ import annotations
 
+import os
+
+import json
+
 import colorsys
 import re
 from typing import Optional
 
 from textual.theme import Theme
+
+from .. import config
 
 DEFAULT_ACCENT = "#27e1c1"
 
@@ -80,11 +86,53 @@ def _derive(accent: str) -> dict:
     }
 
 
+CUSTOM_FILE = "theme.json"      # colours that replace the ones derived from the accent (spt theme import)
+
+
+def _custom_path() -> str:
+    return os.path.join(config.CACHE_DIR, CUSTOM_FILE)
+
+
+def _valid(data) -> dict:
+    keys = set(_derive(DEFAULT_ACCENT))
+    if not isinstance(data, dict):
+        return {}
+    return {k: v for k, v in data.items() if k in keys and isinstance(v, str)
+            and re.fullmatch(r"#[0-9a-fA-F]{6}", v)}
+
+
+def custom_colours() -> dict:
+    try:
+        with open(_custom_path(), encoding="utf-8") as fh:
+            return _valid(json.load(fh))
+    except (OSError, ValueError):
+        return {}
+
+
+def import_custom(path: str) -> int:
+    """Keep the valid colours of a theme file; ValueError if it has none."""
+    with open(path, encoding="utf-8") as fh:
+        colours = _valid(json.load(fh))
+    if not colours:
+        raise ValueError("no colours in that file")
+    os.makedirs(config.CACHE_DIR, exist_ok=True)
+    with open(_custom_path(), "w", encoding="utf-8") as fh:
+        json.dump(colours, fh, indent=2)
+    return len(colours)
+
+
+def clear_custom() -> None:
+    try:
+        os.remove(_custom_path())
+    except FileNotFoundError:
+        pass
+
+
 def build_theme(name: str, accent: Optional[str] = None) -> Theme:
     """The app's Textual theme for ``accent`` (None = the original teal). The extra values are
     exposed to the CSS as $spt-dim, $spt-sel, $spt-sel2, $spt-sel3, $spt-text-hi and $spt-muted."""
     a = normalize_color(accent or "") or DEFAULT_ACCENT
-    p = _derive(a)
+    p = {**_derive(a), **custom_colours()}
     return Theme(
         name=name, primary=p["primary"], secondary=p["secondary"], accent=p["accent"],
         foreground=p["foreground"], background=p["background"], surface=p["surface"], panel=p["panel"],
