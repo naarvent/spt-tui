@@ -655,6 +655,7 @@ class TrackMatcher:
                 for k in self.SECTIONS:
                     if not isinstance(d.get(k), dict):      # missing, or null / a list in a damaged file
                         d[k] = {}
+                _expire_source_data(d["tracks"])
                 return d
         except FileNotFoundError:
             pass
@@ -816,6 +817,7 @@ class TrackMatcher:
         if hit and self._keep_cached(hit, retry_not_found, recheck_old):
             if "src" not in hit:
                 hit["src"] = _src_summary(src)  # for the review card (saved with the next save)
+                hit["at"] = int(time.time())
             return dict(hit)
         ranked, discarded = self.search_ranked(src, with_discarded=True)
         best, score = (ranked[0][1], max(ranked[0][0], 0.0)) if ranked else (None, 0.0)
@@ -837,6 +839,7 @@ class TrackMatcher:
             # Kept even empty on a not_found: the marker that it was looked for.
             res["discarded"] = [_discarded_entry(src, sc, c) for sc, c in discarded]
         res["src"] = _src_summary(src)
+        res["at"] = int(time.time())
         if sid:
             self.cache["tracks"][sid] = res
         out = dict(res)
@@ -878,6 +881,25 @@ class TrackMatcher:
         if sid:
             self.cache[key][sid] = res
         return dict(res)
+
+
+SOURCE_DATA_DAYS = 30
+
+
+def _expire_source_data(tracks: dict, now: Optional[float] = None) -> None:
+    """What the cache holds of Spotify (title, artists…) is temporary (Developer Terms IV.3): dropped
+    after 30 days. The match itself (Spotify id -> the other service's song) stays, and the data
+    comes back the next time that song is imported."""
+    now = time.time() if now is None else now
+    for entry in tracks.values():
+        if not isinstance(entry, dict) or not (entry.get("src") or entry.get("discarded")):
+            continue
+        at = entry.get("at")
+        if not isinstance(at, (int, float)):
+            entry["at"] = int(now)          # from before the date was kept: 30 days from today
+        elif now - at > SOURCE_DATA_DAYS * 86400:
+            entry.pop("src", None)
+            entry.pop("discarded", None)
 
 
 def _min_track(t: dict) -> dict:

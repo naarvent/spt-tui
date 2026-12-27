@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import time
 from typing import Optional
 
 from rich.text import Text
@@ -72,13 +73,19 @@ def fetch_limited(url: str, limit: int = MAX_BYTES, timeout: float = 15.0) -> by
         return bytes(buf)
 
 
+MAX_AGE_DAYS = 30       # Spotify's terms only allow a temporary cache
+
+
 def prune_cache(max_files: int = 300) -> None:
-    """Keep the disk cache of covers bounded: drop the oldest files beyond ``max_files``."""
+    """Keep the disk cache of covers bounded and temporary: drop the oldest files beyond ``max_files``
+    and the ones older than ``MAX_AGE_DAYS``."""
     try:
         d = os.path.dirname(_cache_path("x"))
         files = sorted((os.path.join(d, f) for f in os.listdir(d)), key=os.path.getmtime)
-        for f in files[:-max_files] if len(files) > max_files else []:
-            os.remove(f)
+        limit = time.time() - MAX_AGE_DAYS * 86400
+        for i, f in enumerate(files):
+            if i < len(files) - max_files or os.path.getmtime(f) < limit:
+                os.remove(f)
     except OSError:
         pass
 

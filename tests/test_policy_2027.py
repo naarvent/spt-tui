@@ -57,5 +57,15 @@ check("a track URI gives its page", spotify_web_url("spotify:track:abc123") == "
 check("a bare album id too", spotify_web_url("abc", "album") == "https://open.spotify.com/album/abc")
 check("a local file has none", spotify_web_url("/home/x/a.mp3") == "" and spotify_web_url("spotify:local:a:b") == "")
 
+from spt_tui.spotify.spotify_import import _expire_source_data
+
+now = 10_000_000
+tracks = {"old": {"track": {"id": "y"}, "src": {"name": "s"}, "at": now - 31 * 86400},
+          "new": {"src": {"name": "s"}, "at": now - 86400}, "undated": {"src": {"name": "s"}}}
+_expire_source_data(tracks, now)
+check("Spotify data older than 30 days is dropped, the match stays",
+      "src" not in tracks["old"] and tracks["old"]["track"] == {"id": "y"})
+check("fresh data stays; undated data starts its 30 days", "src" in tracks["new"] and tracks["undated"]["at"] == now)
+
 print(f"{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)
