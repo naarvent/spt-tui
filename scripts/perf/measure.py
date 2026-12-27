@@ -344,7 +344,9 @@ def environment(work: str, provider: str) -> dict:
                SPT_CONSENT="ytmusic,youtube_downloads,librespot,youtube_to_server,spotify_terms",
                SPT_LANG="en", TERM="xterm-256color", COLORTERM="truecolor", PYTHONPATH=ROOT)
     env.pop("KITTY_WINDOW_ID", None)
-    config = {"provider": provider}
+    # A current config_version: without it the app takes the file for an old one and shows the
+    # key-hints and title bars, which are hidden by default.
+    config = {"provider": provider, "config_version": 3}
     if provider == "spotify":
         env.update(SPOTIPY_CLIENT_ID="0" * 32, SPOTIPY_CLIENT_SECRET="1" * 32,
                    SPOTIPY_REDIRECT_URI="http://127.0.0.1:9999/callback")
