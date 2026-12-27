@@ -17,7 +17,7 @@
 Run standalone:  python tests/test_match_review.py
 """
 import _isolate  # noqa: F401  (private data dir; before any spt_tui import)
-import os, sys, tempfile, shutil, traceback
+import json, os, sys, tempfile, shutil, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from spt_tui.spotify import spotify_import as si
 from spt_tui.library.local_library import LocalLibrary
@@ -143,7 +143,8 @@ def test_resolve_and_replace():
         m.cache["tracks"]["s1"] = {"status": "doubtful", "score": 0.7,  # algo 1: old
                                    "track": si._min_track(bad), "src": {"name": "Song"},
                                    "alternatives": [{"score": 0.6, "track": si._min_track(good)}]}
-        m.cache["tracks"]["s2"] = {"status": "doubtful", "score": 0.6, "track": si._min_track(other)}
+        m.cache["tracks"]["s2"] = {"status": "doubtful", "score": 0.6, "track": si._min_track(other),
+                                   "src": {"name": "Other"}}
         m.cache["tracks"]["s3"] = {"status": "doubtful", "score": 0.6, "track": si._min_track(other), "user": "chosen"}
         check("pending_doubtful: undecided doubtful only", sorted(s for s, _ in si.pending_doubtful(m.cache))
               == ["s1", "s2"])
@@ -243,7 +244,53 @@ def test_recheck_old():
         shutil.rmtree(d, ignore_errors=True)
 
 
-ALL = [test_duration_and_scripts, test_src_kept_and_search_ranked, test_resolve_and_replace, test_recheck_old]
+def test_reimport_entry_without_source():
+    """An entry with only status / score / track (old cache, or the Spotify data dropped after
+    30 days): importing the song again brings the data back and asks again."""
+    d = tempfile.mkdtemp(prefix="spt_rv_")
+    try:
+        song = src("s1", "I'll Be Missing You", ["P. Diddy"], "No Way Out", 302)
+        have = cand("v1", "I'll Be Missing You (feat. 112)", ["P. Diddy"], "Hits", 302)
+        bare = {"status": "doubtful", "score": 0.74, "track": si._min_track(have)}
+        lib, _ = lib_with(d, [doubt(have)], [])
+        prov = Prov([have], library=lib)
+        first = matcher(prov, d)
+        first.cache["tracks"]["s1"] = dict(bare)
+        first.save()
+        m = matcher(prov, d)                       # read from disk, as the next start would
+        si.SpotifyImporter(Source([song]), prov, matcher=m, report_path=os.path.join(d, "r.json")).run(
+            [{"kind": "liked"}])
+        e = matcher(prov, d).cache["tracks"]["s1"]           # what was written
+        check("reimport: the Spotify data is back and saved", (e.get("src") or {}).get("name") == song["name"]
+              and e["src"]["artists"] == song["artists"] and e["src"]["duration_ms"] == 302000, repr(e))
+        check("…without searching again or changing the match", not prov.calls and e["status"] == "doubtful"
+              and e["score"] == 0.74 and e["track"]["id"] == "v1", repr((prov.calls, e)))
+        check("…and it is asked again", [s for s, _ in si.pending_doubtful(matcher(prov, d).cache)] == ["s1"])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_entries_without_source_are_counted_not_asked():
+    d = tempfile.mkdtemp(prefix="spt_rv_")
+    try:
+        have = si._min_track(cand("v1", "Song", ["A"]))
+        bare = {"status": "doubtful", "score": 0.7, "track": have}
+        full = dict(bare, src={"name": "Song", "artists": ["A"], "album": "", "duration_ms": 200000})
+        cache = {"tracks": {"bare": bare, "full": full, "answered": dict(bare, user=True)}}
+        check("no data: not asked", [s for s, _ in si.pending_doubtful(cache)] == ["full"])
+        check("…but listed as unreviewable (answered ones are not)", si.unreviewable_doubtful(cache) == ["bare"])
+        path = os.path.join(d, "c.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cache, f)
+        before = open(path, encoding="utf-8").read()
+        check("both counts read from the file", (si.pending_count(path), si.unreviewable_count(path)) == (1, 1))
+        check("…which is left as it was", open(path, encoding="utf-8").read() == before)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+ALL = [test_duration_and_scripts, test_src_kept_and_search_ranked, test_resolve_and_replace, test_recheck_old,
+       test_reimport_entry_without_source, test_entries_without_source_are_counted_not_asked]
 
 
 def main():

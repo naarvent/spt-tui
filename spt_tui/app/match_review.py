@@ -49,6 +49,8 @@ from .card_style import set_line
 from .playlist_dialogs import NO_KEYS, YES_KEYS, CardScreen
 
 REVIEW_ENTRY = "Review doubtful matches"
+NO_DATA = "{} doubtful match(es) cannot be reviewed (the Spotify song's data is missing): import again to get them back."
+NO_DATA_SHORT = "{} without data: import again"      # in the card's frame: no row to spare at 70x20
 # The card opens by itself at the end of an import with doubtful songs (only
 # when nothing else is on screen and no text field has the focus). False =
 # only the status line points to Library › Review doubtful matches.
@@ -175,7 +177,7 @@ class ReviewMatchesScreen(CardScreen):
     _LIST_OVERHEAD = 16
 
     def __init__(self, items: List[dict], *, decide: Callable, research: Optional[Callable] = None,
-                 research_note: str = "", auto_research: bool = False):
+                 research_note: str = "", auto_research: bool = False, no_data: int = 0):
         super().__init__()
         self._auto_research = bool(auto_research)
         # (song index, option index) of a discarded offer waiting for its
@@ -185,6 +187,7 @@ class ReviewMatchesScreen(CardScreen):
         self._decide = decide
         self._research = research
         self._research_note = research_note
+        self._no_data = int(no_data)          # doubtful songs left out of ``items``
         self.index = 0
         self.counts = {"chosen": 0, "none": 0, "skipped": 0, "left": 0}
         self._busy = False
@@ -245,7 +248,8 @@ class ReviewMatchesScreen(CardScreen):
             return
         src = it.get("src") or {}
         card = self.query_one(".card")
-        card.border_subtitle = f"{self.index + 1} / {len(self.items)}"
+        card.border_subtitle = " · ".join(
+            [f"{self.index + 1} / {len(self.items)}"] + ([_t(NO_DATA_SHORT, self._no_data)] if self._no_data else []))
         name = src.get("name") or _t("(unknown Spotify song)")
         art = _artists(src.get("artists"))
         self.query_one("#rv_song", Static).update(
@@ -491,7 +495,9 @@ class MatchReviewMixin:
 
     def _review_entry_visible(self) -> bool:
         try:
-            return si.pending_count(si.cache_path_for(self._review_cache_provider())) > 0
+            path = si.cache_path_for(self._review_cache_provider())
+            # Also with only unreviewable ones: the entry is where that is said.
+            return si.pending_count(path) + si.unreviewable_count(path) > 0
         except Exception:
             return False
 
@@ -531,14 +537,18 @@ class MatchReviewMixin:
         factory = getattr(self, "_import_matcher_factory", None)
         matcher = (factory(None) if callable(factory) else None) or si.TrackMatcher(None, cache_path=si.cache_path_for(self._review_cache_provider()))
         items = review_items(matcher.cache)
+        no_data = len(si.unreviewable_doubtful(matcher.cache))
         if not items:
-            self._notify(_t("[b]No doubtful matches to review.[/b]"))
+            if no_data:
+                self._notify(_t(NO_DATA, no_data), warn=True, seconds=12.0)
+            else:
+                self._notify(_t("[b]No doubtful matches to review.[/b]"))
             self._refresh_library_items_safe()
             return
-        self._open_review(matcher, items)
+        self._open_review(matcher, items, no_data=no_data)
 
     def _open_review(self, matcher, items: List[dict], *, only_doubtful: bool = True,
-                     auto_research: bool = False) -> None:
+                     auto_research: bool = False, no_data: int = 0) -> None:
         prov = getattr(self, "spotify", None)
         library = self._review_library(prov)
 
@@ -559,7 +569,7 @@ class MatchReviewMixin:
                 return searcher.search_ranked(src, with_discarded=True)
         scr = ReviewMatchesScreen(items, decide=decide, research=research,
                                   research_note=_t("Searching again needs YouTube Music."),
-                                  auto_research=auto_research)
+                                  auto_research=auto_research, no_data=no_data)
         self.push_screen(scr, lambda counts: self._review_done(counts, matcher, replaced))
 
     # -- S8: one song of the list, on demand ------------------------------ #

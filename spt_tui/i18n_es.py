@@ -3408,6 +3408,9 @@ ES: Dict[str, str] = {
     "[b]An import is running.[/b] Review the doubtful matches when it finishes.":
         "[b]Hay una importación en marcha.[/b] Revisa los emparejados dudosos cuando termine.",
     "[b]No doubtful matches to review.[/b]": "[b]No hay emparejados dudosos que revisar.[/b]",
+    "{} doubtful match(es) cannot be reviewed (the Spotify song's data is missing): import again to get them back.":
+        "{} duda(s) no se pueden revisar (faltan los datos de la canción de Spotify): reimporta para recuperarlas.",
+    "{} without data: import again": "{} sin datos: reimporta",
     "[b]Doubtful matches:[/b] {} chosen, {} none, {} skipped, {} left for later.":
         "[b]Emparejados dudosos:[/b] {} elegidos, {} sin ninguna, {} saltados, {} para luego.",
     "[b]{} doubtful match(es)[/b] to check: Library › Review doubtful matches.":

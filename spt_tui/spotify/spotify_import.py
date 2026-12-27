@@ -932,10 +932,21 @@ def offered_only(e: dict) -> bool:
 def pending_doubtful(cache: dict) -> List[tuple]:
     """``[(spotify id, cache entry)]`` of the songs to ask nobody decided yet:
     the doubtful ones and (OFFER_DISCARDED) the not found ones that only have
-    discarded candidates."""
+    discarded candidates. Without the Spotify song's data there is nothing to
+    ask about (see ``unreviewable_doubtful``)."""
     return [(sid, e) for sid, e in (cache.get("tracks") or {}).items()
             if isinstance(e, dict) and not e.get("user")
-            and ((e.get("status") == "doubtful" and e.get("track")) or offered_only(e))]
+            and ((e.get("status") == "doubtful" and e.get("track") and (e.get("src") or {}).get("name"))
+                 or offered_only(e))]
+
+
+def unreviewable_doubtful(cache: dict) -> List[str]:
+    """Spotify ids of the undecided doubtful songs whose Spotify data is missing
+    (an old cache, or dropped after SOURCE_DATA_DAYS). Left as they are:
+    importing the song again brings the data back and it is asked."""
+    return [sid for sid, e in (cache.get("tracks") or {}).items()
+            if isinstance(e, dict) and not e.get("user") and e.get("status") == "doubtful" and e.get("track")
+            and not (e.get("src") or {}).get("name")]
 
 
 def entry_for_track(cache: dict, track_id: str) -> Optional[tuple]:
@@ -998,25 +1009,35 @@ def doubt_reasons(src: dict, track: Optional[dict], entry: Optional[dict] = None
 _PENDING_MEMO: dict = {}
 
 
-def pending_count(path: Optional[str] = None) -> int:
-    """How many doubtful songs wait for an answer in the cache file (for the
-    Library entry; re-read only when the file changes)."""
+def _review_counts(path: Optional[str]) -> tuple:
+    """(to ask, unreviewable) in the cache file; re-read only when it changes."""
     import json
     path = path or os.path.join(config.CACHE_DIR, CACHE_FILE)
     try:
         st = os.stat(path)
     except OSError:
-        return 0
+        return 0, 0
     key = (path, st.st_mtime_ns, st.st_size)
     if _PENDING_MEMO.get("key") != key:
         try:
             with open(path, "r", encoding="utf-8") as f:
-                n = len(pending_doubtful(json.load(f)))
+                cache = json.load(f)
+            n = len(pending_doubtful(cache)), len(unreviewable_doubtful(cache))
         except Exception:
-            n = 0
+            n = 0, 0
         _PENDING_MEMO.clear()
         _PENDING_MEMO.update(key=key, n=n)
-    return int(_PENDING_MEMO.get("n") or 0)
+    return _PENDING_MEMO.get("n") or (0, 0)
+
+
+def pending_count(path: Optional[str] = None) -> int:
+    """How many doubtful songs wait for an answer."""
+    return int(_review_counts(path)[0])
+
+
+def unreviewable_count(path: Optional[str] = None) -> int:
+    """How many cannot be asked about for lack of data."""
+    return int(_review_counts(path)[1])
 
 
 def resolve_doubtful(matcher: "TrackMatcher", library, sid: str, choice: Optional[dict],
