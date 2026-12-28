@@ -5,7 +5,7 @@ from __future__ import annotations
 # Single source of truth for the version: pyproject.toml reads it from here
 # (hatchling dynamic version), the installer/CI read it via
 # ``spt_tui.__version__``, and ``spt --version`` prints it.
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 __all__ = ["SptPy", "__version__"]
 

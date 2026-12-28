@@ -48,11 +48,11 @@ Run these from the repo root in PowerShell.
    path that matches how you installed Inno — see prerequisites):
    ```powershell
    # winget install:
-   & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=1.2.0 installer\spt-tui.iss
+   & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=1.3.0 installer\spt-tui.iss
    # or classic installer:
-   & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.2.0 installer\spt-tui.iss
+   & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.3.0 installer\spt-tui.iss
    ```
-   The installer lands at `dist\installer\spt-tui-setup-1.2.0.exe`.
+   The installer lands at `dist\installer\spt-tui-setup-1.3.0.exe`.
 
 5. **Install it and test:** double-click the `.exe`, let it install, open a
    **new** terminal (so it picks up the updated `PATH`), and run `spt`.

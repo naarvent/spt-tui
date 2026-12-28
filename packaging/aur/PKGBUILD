@@ -1,7 +1,7 @@
 # Maintainer: naarvent_ <144608717+naarvent@users.noreply.github.com>
 # Draft: update pkgver and sha256sums with the tag (makepkg -g) before pushing to the AUR.
 pkgname=spt-tui
-pkgver=1.2.0
+pkgver=1.3.0
 pkgrel=1
 pkgdesc="Music client for your terminal (Spotify, YouTube Music, Subsonic, Jellyfin, local files)"
 arch=('any')

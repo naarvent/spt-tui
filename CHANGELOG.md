@@ -8,6 +8,8 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+## [v1.3.0] - 2026-12-28
+
 ### Read this first
 - **Spotify asks you to authorize again** (a new permission, to copy a playlist's cover) and to accept the terms of use and privacy policy.
 - Spotify's new Developer Terms apply from 7 January 2027; this version follows them.
