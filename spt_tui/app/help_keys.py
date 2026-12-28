@@ -98,6 +98,7 @@ class HelpKeysMixin:
         except Exception:
             warn_ignored()
         self._leave_lyrics_mode()   # opening Help exits lyrics
+        self._new_view_token("help")        # a view still loading must not land on top of it
         help_text = self._help_markup("")
         right = self._clear_right()
         # Same frame as a playlist / the Queue: the title sits on #right's border and the scroll

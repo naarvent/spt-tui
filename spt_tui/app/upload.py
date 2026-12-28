@@ -399,7 +399,6 @@ class UploadMixin:
         if not si.spotify_token_cached():
             self._notify(f"[b]{rich_escape(_t(si.NO_TOKEN_HELP))}[/b]", warn=True, seconds=12.0)
             return
-        self._notify(_t("[b]Reading your Spotify library[/b] (read-only)…"), sticky=True)
         self._navidrome_choose(lambda: si.SpotifySource(self._spotify_reader_factory()),
                                _t("From Spotify (matched on YouTube Music)"), settings, delete_temp)
 
@@ -413,20 +412,28 @@ class UploadMixin:
             self._notify(_t("[b]Importing needs YouTube Music:[/b] {}", rich_escape(why or _t("yt-dlp is not installed"))),
                          warn=True)
             return
-        self._notify(_t("[b]Reading your Spotify data export…[/b] (a file on this computer; nothing is sent to Spotify)"),
-                     sticky=True)
         self._navidrome_choose(lambda: ExportSource.from_path(path),
                                _t("From a file with your Spotify playlists (matched on YouTube Music). A playlist you "
                                   "already sent from your account is created again."), settings, delete_temp)
 
     def _navidrome_choose(self, reader, step: str, settings: dict, delete_temp: bool) -> None:
         """Read a Spotify source in a worker (``reader()``) and open the window to choose from it."""
+        from .playlist_dialogs import open_reading
+        card = open_reading(self, _t("☁ Import into Navidrome"), _t("Reading your Spotify library (it is only read)…"),
+                            lambda: self._notify(_t("[b]Import cancelled.[/b]")))
+        if card is None:
+            self._notify(_t("[b]Reading your Spotify library[/b] (read-only)…"), sticky=True)
+
         def worker():
             try:
                 source = reader()
                 summary = source.summary()
             except Exception as exc:
                 logger.warning("Navidrome: reading Spotify failed", exc_info=True)
+                if card is not None:
+                    if card.over:
+                        return
+                    self.call_from_thread(card.finish)
                 self._say(_t("[b]Could not read your Spotify library:[/b] {}", rich_escape(str(exc) or type(exc).__name__)),
                           warn=True, seconds=10.0)
                 return
@@ -447,7 +454,7 @@ class UploadMixin:
                 self._notify(_t("[b]Choose what to send[/b] in the window."))
                 self._open_navidrome_selection(options, step, settings, delete_temp, source=source)
             try:
-                self.call_from_thread(show)
+                self.call_from_thread(show if card is None else lambda: card.finish(show))
             except Exception:
                 logger.debug("navidrome selection paint dropped")
         threading.Thread(target=worker, daemon=True).start()

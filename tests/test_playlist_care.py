@@ -59,7 +59,7 @@ async def ui():
         check("and back", app.query_one("#left_col").display)
         app.action_quick_tour()
         await pilot.pause()
-        for _ in range(4):
+        for _ in range(len(app.screen.steps) + 1):      # skipping every step, then Done
             app.screen.query_one("#tour_next", Button).press()
             await pilot.pause()
         check("the tour ends after its pages", not isinstance(app.screen, TourScreen))

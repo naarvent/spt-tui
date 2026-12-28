@@ -714,7 +714,8 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
             for i, r in enumerate(rows):
                 if shown is None or i in shown:
                     try:
-                        table.add_row(*[r.get(f, "") for f in fields], key=i)
+                        table.add_row(*[_t(r.get(f, "")) if f == "device_type" else r.get(f, "")
+                                        for f in fields], key=i)
                     except Exception:
                         warn_ignored()
             table.refresh()

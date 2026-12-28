@@ -2857,16 +2857,6 @@ ES: Dict[str, str] = {
         'Solo la barra de reproducción',
     'Quick tour':
         'Tutorial rápido',
-    'The basics in four steps':
-        'Lo básico en cuatro pasos',
-    'Move with Tab and the arrows; Enter opens or plays. Esc goes back.':
-        'Muévete con Tab y las flechas; Enter abre o reproduce. Esc vuelve.',
-    'Space play / pause, n and p next and previous, d devices, T sleep timer.':
-        'Espacio reproduce o pausa, n y p siguiente y anterior, d dispositivos, T temporizador.',
-    'Type in Search. f likes a song, F saves it to a playlist.':
-        'Escribe en Buscar. f marca como favorita, F la guarda en una playlist.',
-    'P changes the music source. < opens Settings, ? shows every key, Ctrl+P finds any action.':
-        'P cambia la fuente de música. < abre Ajustes, ? enseña todas las teclas, Ctrl+P busca cualquier acción.',
     "Spotify does not let apps read this playlist's songs.":
         'Spotify no deja que las apps lean las canciones de esta playlist.',
     'That copy no longer exists; press the key again to make a new one.':
@@ -3410,8 +3400,8 @@ ES: Dict[str, str] = {
     "[b]An import is running.[/b] Review the doubtful matches when it finishes.":
         "[b]Hay una importación en marcha.[/b] Revisa los emparejados dudosos cuando termine.",
     "[b]No doubtful matches to review.[/b]": "[b]No hay emparejados dudosos que revisar.[/b]",
-    "{} doubtful match(es) cannot be reviewed (the Spotify song's data is missing): import again to get them back.":
-        "{} duda(s) no se pueden revisar (faltan los datos de la canción de Spotify): reimporta para recuperarlas.",
+    "{} doubtful match(es) cannot be reviewed (the Spotify song's data is missing): sign in to Spotify and open this again, or import again the list they are in.":
+        "{} duda(s) no se pueden revisar (faltan los datos de la canción de Spotify): inicia sesión en Spotify y vuelve a abrir esto, o reimporta la lista en la que están.",
     "{} without data: import again": "{} sin datos: reimporta",
     "[b]Doubtful matches:[/b] {} chosen, {} none, {} skipped, {} left for later.":
         "[b]Emparejados dudosos:[/b] {} elegidos, {} sin ninguna, {} saltados, {} para luego.",
@@ -3886,4 +3876,61 @@ ES: Dict[str, str] = {
         'Falló la radio de Jellyfin ({}).',
     'Jellyfin refused the download.':
         'Jellyfin ha rechazado la descarga.',
+    "Search for an action…": "Busca una acción…",
+    "Close spt-tui": "Cierra spt-tui",
+    "Screenshot": "Captura",
+    "Save a picture (SVG) of the screen": "Guarda una imagen (SVG) de la pantalla",
+    "Done": "Listo",
+    "word-synced": "sincronizado por palabras",
+    "found": "encontrada",
+    # The hands-on tour (app/tour.py)
+    "Learn the keys on a practice player": "Aprende las teclas en un reproductor de prácticas",
+    "Move with ↑ ↓ and press Enter to open the playlist «Evening walk».":
+        "Muévete con ↑ ↓ y pulsa Enter para abrir la playlist «Evening walk».",
+    "That is how every list opens.": "Así se abre cualquier lista.",
+    "Choose a song with ↑ ↓ and press Enter to play it.": "Elige una canción con ↑ ↓ y pulsa Enter para que suene.",
+    "It plays, and the rest of the list follows.": "Suena, y detrás va el resto de la lista.",
+    "Pause the music with {}.": "Pausa la música con {}.",
+    "Paused. The same key goes on.": "En pausa. La misma tecla la reanuda.",
+    "Skip to the next song with {}.": "Pasa a la canción siguiente con {}.",
+    "Next song.": "Canción siguiente.",
+    "Like the highlighted song with {}.": "Marca con «me gusta» la canción resaltada con {}.",
+    "It has a heart now: it goes to Liked Songs.": "Ya tiene corazón: va a Canciones que te gustan.",
+    "Put the highlighted song in the queue with {}.": "Pon en la cola la canción resaltada con {}.",
+    "It will play next.": "Sonará a continuación.",
+    "Press {}, type «rain» and press Enter to search.": "Pulsa {}, escribe «rain» y pulsa Enter para buscar.",
+    "Those are the results.": "Esos son los resultados.",
+    "Go back with Esc.": "Vuelve atrás con Esc.",
+    "Esc always takes you one step back.": "Esc siempre te lleva un paso atrás.",
+    "Save the song playing to a playlist: press {}, choose one and press Enter.":
+        "Guarda en una playlist la canción que suena: pulsa {}, elige una y pulsa Enter.",
+    "Saved.": "Guardada.",
+    "Practice (made-up songs)": "Prácticas (canciones inventadas)",
+    "Results": "Resultados",
+    "No results.": "Sin resultados.",
+    "Nothing is playing yet.": "Aún no suena nada.",
+    "(queue: {})": "(cola: {})",
+    "Skip step": "Saltar paso",
+    "Your real keys, on made-up songs: nothing here touches your music. Tab: buttons.":
+        "Tus teclas de verdad, con canciones inventadas: aquí nada toca tu música. Tab: botones.",
+    "change the music source": "cambiar la fuente de música",
+    "devices": "dispositivos",
+    "every key": "todas las teclas",
+    "find any action": "buscar cualquier acción",
+    "[b]That is all you need to start.[/b] Keep trying things here if you like, or press Done.":
+        "[b]Con esto ya puedes empezar.[/b] Sigue probando aquí si quieres, o pulsa Listo.",
+    "No song with that. Try «rain».": "Ninguna canción con eso. Prueba con «rain».",
+    "That one is empty here: open «Evening walk».": "Esa aquí está vacía: abre «Evening walk».",
+    "That key does something else in spt-tui. Here, follow the line above.":
+        "Esa tecla hace otra cosa en spt-tui. Aquí sigue la línea de arriba.",
+    "Reading your Spotify library (it is only read)…": "Leyendo tu biblioteca de Spotify (solo se lee)…",
+    "Esc cancel": "Esc cancelar",
+    "The server has no free space left (507).":
+        "El servidor no tiene espacio libre (507).",
+    "{} is not installed: without it the downloaded songs cannot be tagged for the server.":
+        "{} no está instalado: sin él no se pueden etiquetar las canciones descargadas para el servidor.",
+    "Spotify did not say which account this is, so your own playlists cannot be told from the ones you follow. "
+    "Try again in a moment.":
+        "Spotify no ha dicho qué cuenta es esta, así que no se pueden distinguir tus playlists de las que sigues. "
+        "Prueba de nuevo dentro de un momento.",
 }

@@ -165,6 +165,15 @@ class QueueEditMixin:
 
     def _queue_save_work(self, prov, name, uris) -> None:
         """Worker thread of action_queue_save (create the playlist, add the songs)."""
+        # Spotify cannot add local files: left out here, so the count told is the real one
+        # and a queue of only local files does not leave an empty playlist behind.
+        asked = len(uris)
+        uris = [u for u in uris if not str(u).startswith("spotify:local:")]
+        left_out = asked - len(uris)
+        note = _t("({} local files left out: Spotify cannot add them.)", left_out) if left_out else ""
+        if not uris:
+            self.call_from_thread(lambda: self._notify(_t("[b]Could not save the queue:[/b] {}", note), warn=True))
+            return
         try:
             pl = prov.create_playlist(name, public=False, description=_t("Saved from the queue in spt-tui"))
             if not pl or not pl.get("id"):
@@ -176,9 +185,9 @@ class QueueEditMixin:
             msg = rich_escape(str(exc))
             self.call_from_thread(lambda: self._notify(_t("[b]Could not save the queue:[/b] {}", msg), warn=True))
             return
-        self.call_from_thread(lambda: self._notify(
-            _t("[b]Queue saved[/b] as the playlist {} (1 song).", rich_escape(name)) if len(uris) == 1 else
-            _t("[b]Queue saved[/b] as the playlist {} ({} songs).", rich_escape(name), len(uris))))
+        saved = (_t("[b]Queue saved[/b] as the playlist {} (1 song).", rich_escape(name)) if len(uris) == 1 else
+                 _t("[b]Queue saved[/b] as the playlist {} ({} songs).", rich_escape(name), len(uris)))
+        self.call_from_thread(lambda: self._notify(f"{saved} {note}".strip()))
         try:
             self._load_playlists(force=True)
         except Exception:

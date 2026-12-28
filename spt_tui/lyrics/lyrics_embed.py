@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,12 @@ def _same_length(cand_s, duration_s) -> bool:
     return not duration_s or not c or abs(c - float(duration_s)) <= SEARCH_MAX_DIFF_S
 
 
+# LRCLIB not answering: each song of a long upload waited for the whole timeout. After
+# DOWN_AFTER songs in a row it is left alone for DOWN_S seconds (they go up without lyrics).
+DOWN_AFTER, DOWN_S = 3, 300.0
+_silent = {"n": 0, "until": 0.0}
+
+
 def fetch(title: str, artist: str, album: str = "", duration_s: int = 0, *, session=None,
           timeout: float = 8.0) -> Optional[str]:
     """Synced (LRC) lyrics from LRCLIB, else plain, else None (also on any error).
@@ -52,7 +59,7 @@ def fetch(title: str, artist: str, album: str = "", duration_s: int = 0, *, sess
         return None
     get = (session or requests).get
     clean = _clean_title(title)
-    if not clean or not artist:
+    if not clean or not artist or time.monotonic() < _silent["until"]:
         return None
     params = {"track_name": clean, "artist_name": artist}
     if album:
@@ -62,6 +69,7 @@ def fetch(title: str, artist: str, album: str = "", duration_s: int = 0, *, sess
     plain = None
     try:
         r = get(f"{_BASE}/get", params=params, timeout=timeout, headers={"User-Agent": UA})
+        _silent["n"] = 0
         if r.status_code == 200:
             d = r.json() or {}
             if (d.get("syncedLyrics") or "").strip():
@@ -80,6 +88,12 @@ def fetch(title: str, artist: str, album: str = "", duration_s: int = 0, *, sess
                     best = cand[0]
                     got = ((best.get("syncedLyrics") or "").strip() or (best.get("plainLyrics") or "").strip())
                     return got if (best.get("syncedLyrics") or "").strip() or not plain else plain
+    except (requests.ConnectionError, requests.Timeout):
+        logger.debug("lyrics fetch failed for %r", title, exc_info=True)
+        _silent["n"] += 1
+        if _silent["n"] >= DOWN_AFTER:
+            _silent.update(n=0, until=time.monotonic() + DOWN_S)
+            logger.warning("LRCLIB does not answer: no lyrics are asked for during %d s", DOWN_S)
     except Exception:
         logger.debug("lyrics fetch failed for %r", title, exc_info=True)
     return plain          # a failed /search keeps the plain lyrics /get already gave

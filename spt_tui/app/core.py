@@ -1051,6 +1051,7 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
         # Any view taking over the right panel is no longer the welcome screen,
         # so on_resize must stop re-rendering the welcome into it.
         self._welcome_on = False
+        self._help_on = False       # else the next "?" closed the new view instead of opening Help
         # Any right-panel takeover (results, menu, a new search) ends the
         # "searching" state, so the taking-longer watchdog must not repaint.
         self._searching_token = None
@@ -1154,10 +1155,12 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
                     logger.exception("action_refresh: lyrics reload failed")
                 return
 
+            if getattr(self, "_help_on", False):
+                return                      # nothing to reload
+
             rv = getattr(self, "_right_view", None)
 
-            # The devices view carries no view token (it leaves _right_view stale),
-            # so detect it by its mounted table before the rv-based routing.
+            # Devices: detected by its mounted table.
             try:
                 if len(self.query("#devices_table")) > 0:
                     self._refresh_devices_table(); return

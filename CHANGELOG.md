@@ -21,7 +21,8 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - **Disconnect Spotify** in Settings › Privacy: token, logins, caches and listening history.
 - [Privacy policy](PRIVACY.md) and [terms of use](TERMS.md).
 - **Playlist care:** check your playlist for repeated and unavailable songs and remove the repeats (`D`); undo the last removal or the removed repeats (`U`).
-- **Sleep timer** (`T`), **mini mode** (`V`), **command palette** (`Ctrl+P`) and a short optional **tour**.
+- **Sleep timer** (`T`), **mini mode** (`V`), **command palette** (`Ctrl+P`).
+- **Hands-on tour** (offered the first time, and in `Ctrl+P`): try the keys on a practice player with made-up songs; it never touches your music.
 - **Terminal commands:** `spt now` (`--waybar` for a Waybar module), `next`, `prev`, `toggle`, `doctor`, `backup` (your playlists and liked songs), `theme import`.
 - Importable themes (examples in `themes/`).
 
@@ -43,7 +44,20 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - Send to Navidrome says when the WebDAV URL does not take uploads (for instance Navidrome's own address) instead of failing song by song, and an upload cut halfway is finished, not copied again.
 - Downloads that arrive as `.mp4` with video are kept as audio, so the server takes them.
 - Long values in text fields are readable again, and nothing is left on screen after closing Import Playlists.
+- Import from Spotify, Send to Navidrome, Save to playlist and Copy playlist open a "reading…" window at once with a slow account. Before, nothing seemed to happen, and pressing Enter again kept the choice from opening.
+- Choosing "Theme" in the command palette closed the app; its entries are now the app's own.
+- A playlist or album still loading no longer covers Help, Devices or Lyrics opened meanwhile, and `?` opens Help again after leaving it for another view.
+- Mini mode: Esc, or opening a view, leaves it, and the sidebar can still be hidden afterwards.
+- With the sidebar hidden, going to one of its lists shows it.
+- The sleep timer stops the player bar at once.
+- Several texts that stayed in English in the Spanish interface.
 - The progress of an import follows a change of language.
+- Import and Send to Navidrome stop with a message when Spotify does not say which account is signed in; the playlists you follow counted as yours.
+- An answer given in the match review while an import runs is no longer lost, and the refresh at start does not run under an open window.
+- Saving the queue says how many local files were left out, and no longer leaves an empty playlist when there is nothing else.
+- Searching everywhere (`*`) uses the new address, password or music folders at once, without a restart.
+- A new Spicy Lyrics key works right after the old one was refused.
+- `.lrc` files saved with Windows Notepad show their first line in time.
 - Smaller fixes: saved singles, the Devices screen, emptied saved lists, offline copies.
 
 ## [v1.2.0] - 2026-12-26

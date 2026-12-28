@@ -45,6 +45,7 @@ class DevicesViewMixin:
         self.level = self.LVL_VIEW
 
     def _open_devices_view(self):
+        self._new_view_token("devices")     # a view still loading must not land on top of it
         right = self._clear_right()
         # _clear_right() is removing any #devices_table already on screen: never reuse it (the
         # panel ended up empty), mount a new one once that removal is done (_mount_in_right).

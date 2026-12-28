@@ -113,6 +113,14 @@ class UnifiedSearchMixin:
         out += [(n, None) for n in providers.PROVIDER_NAMES if n != active_name and n not in SEPARATE]
         return out
 
+    def _unified_forget(self, name: str) -> None:
+        """The settings of ``name`` changed: the copy kept for searching everywhere still has the old
+        address / password. The next search creates it again."""
+        with _UNIFIED_LOCK:
+            prov = (getattr(self, "_unified_cache", None) or {}).pop(name, None)
+        if prov is not None:
+            threading.Thread(target=prov.close, name="spt-unified-close", daemon=True).start()
+
     def _unified_close(self) -> None:
         # Bounded wait: at exit a provider still being created must not hang
         # the teardown; without the lock a worker could insert while this

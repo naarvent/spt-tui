@@ -27,7 +27,7 @@ from typing import Callable, Dict, List, Optional
 from .. import config
 from ..config import logger
 from ..providers.base import ProviderError, ProviderUnsupported
-from .spotify_import import ACCEPT, clean_title_for_query, score_candidate
+from .spotify_import import ACCEPT, SOURCE_DATA_DAYS, clean_title_for_query, score_candidate
 from ..i18n import t as _t
 
 CACHE_FILE = "radio_match_cache.json"
@@ -142,6 +142,14 @@ class YTRadioBridge:
                 except Exception:
                     logger.exception("radio match cache unreadable; starting a new one")
                     self._cache = {}
+                # The songs found are Spotify's data: kept SOURCE_DATA_DAYS, like the import's.
+                now = time.time()
+                for k, hit in list(self._cache.items()):
+                    at = hit.get("_at") if isinstance(hit, dict) else None
+                    if isinstance(hit, dict) and "_miss_at" not in hit and not isinstance(at, (int, float)):
+                        hit["_at"] = int(now)          # from before the date was kept
+                    elif isinstance(at, (int, float)) and now - at > SOURCE_DATA_DAYS * 86400:
+                        del self._cache[k]
             return self._cache
 
     def _save_cache(self) -> None:
@@ -223,7 +231,10 @@ class YTRadioBridge:
         with self._cache_lock:
             # An empty answer may be a passing failure (a 429 turned into []):
             # remembered for a while, not as "not found" for good (F3C-12).
-            cache[src["id"]] = hit if (hit is not None or cands) else {"_miss_at": time.time()}
+            if hit is not None:
+                cache[src["id"]] = {**hit, "_at": int(time.time())}
+            else:
+                cache[src["id"]] = None if cands else {"_miss_at": time.time()}
         return hit
 
     def match_all(self, sources: List[dict], *, limit: int, on_progress=None, should_stop=None) -> List[dict]:

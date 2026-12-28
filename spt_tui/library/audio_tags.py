@@ -186,6 +186,15 @@ def _write_mp4(path: str, info: dict) -> None:
     f.save()
 
 
+def missing_tool(path: str) -> Optional[str]:
+    """The program or package without which no file like ``path`` can be tagged here, or None."""
+    if not available():
+        return "mutagen"
+    if os.path.splitext(path or "")[1].lower() in (".webm", ".mp4") and not shutil.which("ffmpeg"):
+        return "ffmpeg"
+    return None
+
+
 def write_tags(path: str, track: dict, extra: Optional[dict] = None) -> Optional[str]:
     """Tag ``path`` in place (a ``.webm`` is first remuxed to ``.opus``).
     Returns the file's final path (which differs from ``path`` after a remux)

@@ -677,6 +677,11 @@ class SpicyService:
             self._key_checked = now
         return self._key
 
+    def key_changed(self) -> None:
+        """A new key was saved: read it on the next song, also when the old one had just been refused."""
+        self._key, self._key_checked = None, float("-inf")
+        self._cooldown_until = 0.0
+
     def has_key(self) -> bool:
         return bool(self._cached_key())
 

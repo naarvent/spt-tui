@@ -42,6 +42,7 @@ LIKED = [sp_track(10, "Blinding Lights", ["The Weeknd"], "After Hours", 200000),
 class FakeSpotify:
     def __init__(self):
         self.writes = []
+    def current_user(self): return {"id": "me"}
     def current_user_playlists(self, limit=50, offset=0):
         items = [{"id": "PL1", "name": "Mi playlist", "items": {"total": len(PL_TRACKS)}}]
         return {"items": items[offset:offset + limit], "next": None, "total": 1}

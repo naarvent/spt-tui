@@ -224,7 +224,7 @@ class FavoritesMixin:
                 if not ok:
                     # P6: mutation failed -> never show a confirmed state.
                     try:
-                        self.call_from_thread(lambda: self._notify(_t("[b]Could not update {}[/b]", label), warn=True))
+                        self.call_from_thread(lambda: self._notify(_t("[b]Could not update {}[/b]", _t(label)), warn=True))
                     except Exception:
                         warn_ignored()
                     return

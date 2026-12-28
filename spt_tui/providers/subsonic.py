@@ -96,6 +96,8 @@ class SubsonicProvider(MpvBackedProvider):
 
     # Scrobble once a track has played this long (Last.fm's rule).
     SCROBBLE_MIN_MS = 4 * 60 * 1000
+    SCROBBLE_RETRY_S = 60.0
+    _scrobble_retry_at = 0.0             # a refused one waits, instead of going out on every poll
     STARRED_TTL = 20.0
     _own_session = False
     _starred: Optional[Tuple[float, set]] = None
@@ -995,15 +997,21 @@ class SubsonicProvider(MpvBackedProvider):
         # The suffix comes from the server: only a short alphanumeric one may reach a file name.
         suf = re.sub(r"[^a-z0-9]", "", str(suffix or "").lower())[:5]
         ext = ("." + suf) if suf else self._CT_EXT.get(ctype, ".audio")
-        path = dest_base + ext
+        path, got = dest_base + ext, 0
         with open(path, "wb") as fh:
             it = getattr(r, "iter_content", None)
             if callable(it):
                 for chunk in it(chunk_size=256 * 1024):
                     if chunk:
                         fh.write(chunk)
+                        got += len(chunk)
             else:
-                fh.write(r.content or b"")
+                got = fh.write(r.content or b"")
+        head = getattr(r, "headers", None) or {}
+        size = str(head.get("Content-Length") or "")
+        if size.isdigit() and got < int(size) and not head.get("Content-Encoding"):
+            # Not every urllib3 says so by itself: half a song was kept as a good download.
+            raise ConnectionError(f"connection closed: {got} of {size} bytes")
         return path
 
     def _download_file(self, track: dict, dest_base: str) -> str:
@@ -1034,8 +1042,8 @@ class SubsonicProvider(MpvBackedProvider):
                 params["time"] = int(time.time() * 1000)
             self._call("scrobble", params)
             return True
-        except SubsonicError:
-            logger.exception("Subsonic scrobble failed")
+        except SubsonicError as exc:
+            logger.warning("%s: the play could not be registered on the server (%s)", self.name, exc)
             return False
 
     def _scrobble_due(self) -> bool:
@@ -1082,7 +1090,7 @@ class SubsonicProvider(MpvBackedProvider):
                     sends.append((tid, False, False))
                 self._scrobble_dur_ms = _int(duration_ms) or self._scrobble_dur_ms or 0
                 self._scrobble_max_ms = max(self._scrobble_max_ms, pos)
-                if self._scrobble_due():
+                if self._scrobble_due() and time.monotonic() >= self._scrobble_retry_at:
                     self._scrobble_done = True      # claimed: no other thread sends it
                     sends.append((tid, True, True))
         for sid, submission, final in sends:
@@ -1090,4 +1098,5 @@ class SubsonicProvider(MpvBackedProvider):
             if final and not ok:
                 with lock:
                     if self._scrobble_id == sid:
-                        self._scrobble_done = False     # retried on the next poll
+                        self._scrobble_done = False     # retried later, or when the song changes
+                        self._scrobble_retry_at = time.monotonic() + self.SCROBBLE_RETRY_S

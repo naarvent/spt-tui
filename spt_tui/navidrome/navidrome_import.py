@@ -54,6 +54,7 @@ import time
 from typing import Callable, Dict, List, Optional
 
 from ..youtube import download_reasons
+from ..library import audio_tags
 from ..lyrics import lyrics_embed
 from . import uploader
 from ..config import logger
@@ -72,6 +73,9 @@ PROGRESSIVE_DEFAULT = 50
 PROGRESSIVE_CHOICES = (0, 25, 50, 100)
 PROGRESSIVE_MIN_GAP_S = 180.0                  # never two scans closer than this (the NAS is small)
 MAX_NAME_SUFFIX = 50                           # « (2)» … « (50)», then the plain name again
+
+
+NEEDS_TOOL = "{} is not installed: without it the downloaded songs cannot be tagged for the server."
 
 
 def delete_temp_enabled(cfg) -> bool:
@@ -578,7 +582,7 @@ class NavidromeImporter:
         with self._timed("reading Spotify"):
             srcs = self.source.playlist_tracks(pid)
         if store is not None and snap:
-            store[pid] = {"snapshot": snap, "tracks": srcs}
+            store[pid] = {"snapshot": snap, "tracks": srcs, "at": int(time.time())}
         return srcs
 
     # -- one song -------------------------------------------------------- #
@@ -704,6 +708,10 @@ class NavidromeImporter:
         if not self.staging.ready_for_upload(tid):
             # Kept in the temporary store: the next run retries the tags, not the download.
             self.summary["not_ready"] += 1
+            tool = audio_tags.missing_tool(self.staging.path_for(tid) or path)
+            if tool:
+                # Every other song would be downloaded for nothing too: stop and say what to install.
+                raise uploader.UploadError(_t(NEEDS_TOOL, tool), fatal=True)
             self._record_failure(entry, track, "tags", "the tags could not be written; the next run retries them")
             return
         path = self.staging.path_for(tid) or path
@@ -724,6 +732,11 @@ class NavidromeImporter:
         moved = False
         if user is not None and callable(getattr(user, "adopt", None)):
             try:
+                if user.has(tid) and user.path_for(tid):
+                    # Downloaded has its own copy, so this one could never move there: it stayed for ever.
+                    self.staging.remove(tid)
+                    self.summary["kept_in_downloads"] += 1
+                    return
                 moved = bool(user.adopt(self.staging, tid, uploaded=rel))
             except Exception:
                 logger.exception("Navidrome import: keeping %s in Downloaded failed", tid)
@@ -732,15 +745,27 @@ class NavidromeImporter:
     def _tidy_staging(self) -> None:
         """End of a job: copies left in the temporary store by EARLIER runs that the
         server already has (registry) follow the current choice: deleted, or moved
-        into Downloaded. Anything not confirmed on the server is left alone."""
+        into Downloaded. Anything not confirmed on the server is left alone.
+
+        A copy left by a failed import whose song reached the server another way (uploaded from
+        another computer, to another WebDAV address) is not in the registry: the server's index,
+        by video id, says so. It used to stay for ever when no list of this job had the song."""
         try:
             ids = list(self.staging.ids())
         except Exception:
             return
+        index: Dict[str, dict] = self._index or {}
+        if (self._index is None and not self.cancelled and not self.aborted
+                and any(not self.registry.done("ytmusic:" + str(i)) for i in ids)):
+            index = self._server_index()          # not after a stop: the user (or a dead network) is waiting
         for tid in ids:
-            e = self.registry.get("ytmusic:" + str(tid)) or {}
-            if not self.registry.done("ytmusic:" + str(tid)):
-                continue
+            key = "ytmusic:" + str(tid)
+            e = self.registry.get(key) or {}
+            if not self.registry.done(key):
+                hit = index.get(str(tid))
+                if not hit or not hit.get("id"):
+                    continue
+                self.registry.mark(key, server_id=hit["id"], album_id=hit.get("_album_id") or "")
             try:
                 self._after_temp_upload(str(tid), e.get("path") or "")
             except Exception:
@@ -973,6 +998,16 @@ class NavidromeImporter:
             lst.append(old)
             entry["not_reached"] = entry.get("not_reached", 0) + 1
 
+    def _stop_if_all_fail(self, entry: dict, tracks: List[dict], i: int, exc: BaseException) -> None:
+        """Everything failing one after another is not the songs: the network, YouTube, yt-dlp or a
+        server that refuses every upload (it used to download and lose hundreds, one by one)."""
+        self._fail_run = getattr(self, "_fail_run", 0) + 1
+        if self._fail_run >= self.MAX_FAILS_IN_A_ROW:
+            self.aborted = _t("{} songs in a row failed (last: {}). Check the connection and try again: "
+                              "what already arrived stays.", self._fail_run, str(exc)[:120] or type(exc).__name__)
+            self._keep_unreached(entry, tracks, i)
+            raise ImportCancelled()
+
     def _send_all_from(self, tracks: List[dict], entry: dict, n: int) -> None:
         for i, t in enumerate(tracks, 1):
             try:
@@ -998,6 +1033,7 @@ class NavidromeImporter:
                     self.aborted = str(exc)
                     self._keep_unreached(entry, tracks, i)
                     raise ImportCancelled()
+                self._stop_if_all_fail(entry, tracks, i, exc)
             except ImportCancelled:
                 self._keep_unreached(entry, tracks, i - 1)
                 raise
@@ -1009,13 +1045,7 @@ class NavidromeImporter:
                 self._record_failure(entry, t, code, detail)
                 self.summary["failed"] += 1
                 if not getattr(self, "_repeat_fail", False):
-                    self._fail_run = getattr(self, "_fail_run", 0) + 1
-                if self._fail_run >= self.MAX_FAILS_IN_A_ROW:
-                    # Everything failing one after another is not the songs: the network, YouTube, yt-dlp.
-                    self.aborted = _t("{} songs in a row failed (last: {}). Check the connection and try again: "
-                                      "what already arrived stays.", self._fail_run, str(exc)[:120] or type(exc).__name__)
-                    self._keep_unreached(entry, tracks, i)
-                    raise ImportCancelled()
+                    self._stop_if_all_fail(entry, tracks, i, exc)
             finally:
                 if i % 10 == 0:
                     self.registry.save()

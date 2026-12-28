@@ -800,7 +800,13 @@ class MultiAddMixin:
         if getattr(self, "_pl_pick_busy", False):
             return                  # a second F while the list loads: one picker, not two (F3C-14)
         self._pl_pick_busy = True
-        self._notify(_t("[dim]Loading playlists…[/dim]"), seconds=20)
+        from .playlist_dialogs import open_reading
+
+        def cancelled() -> None:
+            self._pl_pick_busy = False
+        card = open_reading(self, _t("Add to playlist"), _t("[dim]Loading playlists…[/dim]"), cancelled)
+        if card is None:
+            self._notify(_t("[dim]Loading playlists…[/dim]"), seconds=20)
         mark = self._input_mark()
 
         def fetch():
@@ -812,7 +818,7 @@ class MultiAddMixin:
 
             def after():
                 self._clear_status_line()
-                if self._modal_open():
+                if card is None and self._modal_open():
                     self._pl_pick_busy = False
                     return          # another window opened while the list loaded (F3C-14)
                 got = list(getattr(self, "playlists_cache", None) or [])
@@ -822,7 +828,7 @@ class MultiAddMixin:
                     self._notify(_t("[b]Could not load your playlists.[/b] Check the connection and try again."),
                                  warn=True, seconds=8)
                     return
-                if got and self._input_mark() != mark:
+                if card is None and got and self._input_mark() != mark:
                     # Keys pressed while the list loaded: a window popping up now
                     # would take the focus from them (reported 2026-11-25). The list
                     # is cached, so the same key opens it at once.
@@ -831,7 +837,7 @@ class MultiAddMixin:
                     return
                 show(got)
             try:
-                self.call_from_thread(after)
+                self.call_from_thread(after if card is None else lambda: card.finish(after))
             except Exception:
                 self._pl_pick_busy = False
                 logger.debug("save to playlist: picker dropped", exc_info=True)

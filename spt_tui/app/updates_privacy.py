@@ -386,7 +386,7 @@ class UpdatesPrivacyMixin:
         src = ytdlp_opts.cookie_source()
         problem = ytdlp_opts.source_problem(src) if src else None
         if problem:
-            return _t("[b]Not usable:[/b] {}. No cookies are used until you choose again.", problem)
+            return _t("[b]Not usable:[/b] {}. No cookies are used until you choose again.", rich_escape(problem))
         if not ytdlp_opts.cookies_enabled():
             return _t("Browser cookies for YouTube: off.")
         if not src:

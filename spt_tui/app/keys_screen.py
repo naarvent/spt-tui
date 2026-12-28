@@ -131,31 +131,37 @@ class KeysScreen(ModalScreen):
         if not action:
             return
         self._capturing = action
-        self._status(_t("Press the new key for “{}”…  (Esc cancels)", km.BY_ACTION[action].label), "capture")
+        self._status(_t("Press the new key for “{}”…  (Esc cancels)", _t(km.BY_ACTION[action].label)), "capture")
+
+    def take_key(self, key: str) -> None:
+        """The key pressed for the action being changed (Ctrl+P comes from the app: it never gets here)."""
+        if self._capturing is None:
+            return
+        action, self._capturing = self._capturing, None
+        if key == "escape":
+            self._status(_t("Cancelled."))
+            return
+        problem = self._km.set(action, key)
+        if problem:
+            self._status("▲ " + problem, "warn")
+            return
+        self._changed(action, _t("“{}” is now {}.", _t(km.BY_ACTION[action].label), km.display_key(key)))
 
     def on_key(self, event) -> None:
         if self._capturing is not None:
             event.stop()
             event.prevent_default()
-            action, self._capturing = self._capturing, None
-            if event.key == "escape":
-                self._status(_t("Cancelled."))
-                return
-            problem = self._km.set(action, event.key)
-            if problem:
-                self._status("▲ " + problem, "warn")
-                return
-            self._changed(action, _t("“{}” is now {}.", km.BY_ACTION[action].label, km.display_key(event.key)))
+            self.take_key(event.key)
             return
         action = self._current()
         if event.key == "backspace" and action:
             event.stop()
             self._km.reset(action)
-            self._changed(action, _t("“{}” is back to {}.", km.BY_ACTION[action].label, km.display_keys(self._km.keys_for(action))))
+            self._changed(action, _t("“{}” is back to {}.", _t(km.BY_ACTION[action].label), km.display_keys(self._km.keys_for(action))))
         elif event.key == "delete" and action:
             event.stop()
             self._km.set(action, "")
-            self._changed(action, _t("“{}” has no key now.", km.BY_ACTION[action].label))
+            self._changed(action, _t("“{}” has no key now.", _t(km.BY_ACTION[action].label)))
         elif event.key == "ctrl+r":
             event.stop()
             self._km.reset()

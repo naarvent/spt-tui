@@ -49,7 +49,8 @@ from .card_style import set_line
 from .playlist_dialogs import NO_KEYS, YES_KEYS, CardScreen
 
 REVIEW_ENTRY = "Review doubtful matches"
-NO_DATA = "{} doubtful match(es) cannot be reviewed (the Spotify song's data is missing): import again to get them back."
+NO_DATA = ("{} doubtful match(es) cannot be reviewed (the Spotify song's data is missing): sign in to "
+           "Spotify and open this again, or import again the list they are in.")
 NO_DATA_SHORT = "{} without data: import again"      # in the card's frame: no row to spare at 70x20
 # The card opens by itself at the end of an import with doubtful songs (only
 # when nothing else is on screen and no text field has the focus). False =
@@ -527,7 +528,35 @@ class MatchReviewMixin:
                 return p
         return None
 
-    def action_review_matches(self) -> None:
+    _review_fetching = False
+
+    def _review_fetch_data(self, matcher) -> bool:
+        """Read from Spotify the data the doubtful songs lack, then open the review. False: not
+        signed in to Spotify, nothing started."""
+        if not (si.spotify_credentials_configured() and si.spotify_token_cached()):
+            return False
+        self._review_fetching = True
+
+        def done() -> None:
+            self._review_fetching = False
+            self.action_review_matches(fetch=False)
+
+        def work() -> None:
+            try:
+                si.fetch_source_data(matcher, self._spotify_reader_factory())
+            except Exception as exc:
+                logger.warning("review: Spotify not available (%s)", type(exc).__name__)
+            try:
+                self.call_from_thread(done)
+            except Exception:
+                self._review_fetching = False
+                logger.debug("review: result dropped (app closing?)", exc_info=True)
+        threading.Thread(target=work, name="spt-review-data", daemon=True).start()
+        return True
+
+    def action_review_matches(self, fetch: bool = True) -> None:
+        if self._review_fetching:
+            return
         if getattr(self, "_import_running", False) or (
                 callable(getattr(self, "_navidrome_running_now", None)) and self._navidrome_running_now()):
             self._notify(_t("[b]An import is running.[/b] Review the doubtful matches when it finishes."), warn=True)
@@ -538,6 +567,8 @@ class MatchReviewMixin:
         matcher = (factory(None) if callable(factory) else None) or si.TrackMatcher(None, cache_path=si.cache_path_for(self._review_cache_provider()))
         items = review_items(matcher.cache)
         no_data = len(si.unreviewable_doubtful(matcher.cache))
+        if no_data and fetch and self._review_fetch_data(matcher):
+            return
         if not items:
             if no_data:
                 self._notify(_t(NO_DATA, no_data), warn=True, seconds=12.0)

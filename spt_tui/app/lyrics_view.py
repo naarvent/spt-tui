@@ -75,6 +75,7 @@ class LyricsMixin:
         self._open_lyrics_view()
 
     def _open_lyrics_view(self):
+        self._new_view_token("lyrics")      # a view still loading must not land on top of it
         self._lyrics_on = True
 
         # Show the panel and a loading placeholder immediately so the UI never
@@ -289,7 +290,7 @@ class LyricsMixin:
     def _karaoke_status(self, kl) -> str:
         src = getattr(self, "_lyrics_source", "") or ""
         if karaoke.has_real_words(kl):
-            sync = f"word-synced{' · ' + src if src else ''}"
+            sync = _t("word-synced") + (f" · {src}" if src else "")
             n = karaoke.approximate_count(kl)
             if n:
                 sync += _t(" (≈ {} lines approximate)", n) if n != 1 else _t(" (≈ 1 line approximate)")
@@ -469,7 +470,7 @@ class LyricsMixin:
 
     def _load_local_lyrics(self, path):
         """(line tuples, karaoke lines or None, source label) from a file."""
-        with open(path, "r", encoding="utf-8") as fh:
+        with open(path, "r", encoding="utf-8-sig") as fh:     # Windows' Notepad writes a BOM: the first line was not read
             text = fh.read()
         if path.lower().endswith(".ttml"):
             kl = karaoke.parse_ttml(text)

@@ -651,6 +651,7 @@ class PromptInputMixin:
             self._persist_local_cfg()
             if needs_provider_switch:
                 self._provider_settings_changed = True
+                self._unified_forget(cfg_key.split("_")[0])
         except Exception:
             logger.exception('Could not save %s', cfg_key)
 
@@ -746,6 +747,7 @@ class PromptInputMixin:
             if backend is None:
                 self._notify(_t(self.NOT_SAVED_HINT, _t("password"), "SPT_SUBSONIC_PASSWORD"), warn=True, seconds=10.0)
                 return
+            self._unified_forget("subsonic")
             msg = _t("[b]Subsonic settings saved.[/b] Pick the provider again (P) to apply them.")
             if backend == "file":
                 # One line: a second notice replaced this one at once and
@@ -776,6 +778,7 @@ class PromptInputMixin:
             if backend is None:
                 self._notify(_t(self.NOT_SAVED_HINT, _t("password"), PASSWORD_ENV), warn=True, seconds=10.0)
                 return
+            self._unified_forget("jellyfin")
             msg = _t("[b]Jellyfin settings saved.[/b] Pick the provider again (P) to apply them.")
             if backend == "file":
                 msg = _t("[b]Jellyfin password saved {}.[/b]", _secret_where(backend)) + " " + msg
@@ -802,7 +805,7 @@ class PromptInputMixin:
                 return
             svc = getattr(self, '_spicy_svc', None)
             if svc is not None:
-                svc._key, svc._key_checked = None, 0.0     # re-read the keyring on the next lookup
+                svc.key_changed()
             try:
                 self.spicy_key_input.value = ""
                 self._set_spicy_key_status(_t('Key: found (keyring).'))

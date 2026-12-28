@@ -36,6 +36,8 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
                 self._clear_status_line()
             except Exception:
                 warn_ignored()
+        if getattr(self, "_mini", False):
+            self._leave_mini_mode()         # or the view opens where nobody sees it
         self._view_counter += 1
         token = self._view_counter
         # The keys pressed after this are the user's, not the request's: a view
@@ -191,6 +193,8 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
         # must look selected.
         if w is not None and w in (getattr(self, "pl_list", None), getattr(self, "lib_list", None)):
             self._ensure_list_highlight(w)
+            if self.query("#grid.left-collapsed"):          # no grid while closing: query_one would raise
+                self.action_toggle_sidebar()    # you went to a hidden list: show it
         try:
             inside = w is not None and self._in_right_panel(w)
             if inside:
@@ -386,7 +390,8 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
         if collapsed:
             # Focus cannot stay on a hidden widget.
             try:
-                self._focus_right_view()
+                if not self._focus_right_view():
+                    self.set_focus(None)        # or Textual picks a hidden list
             except Exception:
                 logger.debug("focusing the content panel after collapsing failed")
         self._notify(_t("[b]Sidebar hidden:[/b] press again to show it") if collapsed
@@ -446,6 +451,9 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
         # Escape backs out of an armed removal instead of leaving the view.
         if getattr(self, "_pending_remove_track", None):
             self._cancel_remove_track()
+            return
+        if getattr(self, "_mini", False):
+            self._leave_mini_mode()
             return
         # Every Esc that cancels something stays where it is; only an Esc with
         # nothing left to cancel goes back to the menu (the next one).
@@ -754,10 +762,13 @@ class NavigationMixin(TrackEditMixin, SearchFeedbackMixin, KeyDispatchMixin):
             if which == "search" and self.level == self.LVL_SECTION_CONTENT:
                 self.search_input.focus(); return
             if which == "lib" and isinstance(focused, ListView) and focused.id == "lib_list" and focused.index is not None:
-                li: ListItem = focused.children[focused.index]
+                li_index = focused.index
+                li: ListItem = focused.children[li_index]
                 name = (getattr(li, "data", {}) or {}).get("name", "")
                 self._sidebar_opened = (focused.id, focused.index, time.monotonic())
                 self._open_library_item(name)
+                # Counted from the end: opening can take longer than the double-open guard.
+                self._sidebar_opened = (focused.id, li_index, time.monotonic())
                 return
             if which == "pl" and isinstance(focused, ListView) and focused.id == "pl_list" and focused.index is not None:
                 li: ListItem = focused.children[focused.index]

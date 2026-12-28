@@ -96,6 +96,10 @@ NOT_WEBDAV = ("This address does not accept uploads (405). Check that the WebDAV
               "WebDAV server, not Navidrome's.")
 
 
+NO_SPACE = "The server has no free space left (507)."
+
+MAX_FAILS_IN_A_ROW = 8     # uploads failing one after another: it is the server, not the files
+
 PART_MAX_BYTES = 180       # leaves room for "NN - ", " [id]" and the extension
 
 
@@ -243,6 +247,8 @@ class WebDAVClient:
             # 201 created; 405 already exists; 301/302 some servers redirect to the slash form.
             if r.status_code in (401, 403):
                 raise UploadError(_t("The WebDAV server refused the user/password (or no write permission)."), fatal=True)
+            if r.status_code == 507:
+                raise UploadError(_t(NO_SPACE), fatal=True)
             if r.status_code not in (200, 201, 204, 301, 302, 405):
                 raise UploadError(_t("Could not create the folder '{}' ({}).", cur, r.status_code))
             self._made.add(cur)
@@ -286,6 +292,8 @@ class WebDAVClient:
                               refused=True)
         if r.status_code == 405:
             raise UploadError(_t(NOT_WEBDAV), fatal=True, refused=True)
+        if r.status_code == 507:
+            raise UploadError(_t(NO_SPACE), fatal=True)
         if r.status_code not in (200, 201, 204):
             raise UploadError(_t("The upload was refused ({}).", r.status_code), refused=r.status_code < 500)
 
@@ -349,9 +357,12 @@ def free_name(client, rel: str, path: str, track: dict, lyrics, owned: bool, tag
     try:
         if client.exists(rel, size=os.path.getsize(path)):
             return rel                  # the same file
-        tmp = lyrics(path, track) if lyrics else None
     except OSError:
         return rel                      # our own file cannot be read: the put says so
+    try:
+        tmp = lyrics(path, track) if lyrics else None
+    except Exception:
+        tmp = None                      # as in put_checked: no lyrics never stops an upload
     if tmp:
         try:
             if client.exists(rel, size=os.path.getsize(tmp)):
@@ -463,6 +474,7 @@ def upload_pending(store, client: WebDAVClient, *, scan: Optional[Callable[[], b
     ids = ready
     taken = dict(store.uploaded_paths()) if hasattr(store, "uploaded_paths") else {}
     lower = {k.casefold(): v for k, v in taken.items()}      # a share may ignore case
+    fail_run = 0
     try:
         for n, tid in enumerate(ids, 1):
             if should_stop is not None and should_stop():
@@ -491,10 +503,14 @@ def upload_pending(store, client: WebDAVClient, *, scan: Optional[Callable[[], b
                 sent, _size = put_checked(client, rel, path, meta.get("track") or {}, lyrics)
                 out["uploaded" if sent else "skipped"] += 1
                 store.mark_uploaded(tid, rel)
+                fail_run = 0
             except UploadError as exc:
                 out["failed"].append((tid, str(exc)))
                 if getattr(exc, "fatal", False):
                     break               # the rest would fail the same way
+                fail_run += 1
+                if fail_run >= MAX_FAILS_IN_A_ROW:
+                    break
             except OSError as exc:
                 # The file went away / is not readable (deleted between path_for and
                 # put): this track fails, the others go on (L4-6).

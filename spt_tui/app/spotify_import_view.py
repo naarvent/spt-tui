@@ -14,6 +14,7 @@ playlists imported from the user's own account that changed in Spotify.
 from __future__ import annotations
 
 import threading
+import time
 from typing import List, Optional
 
 from textual.app import ComposeResult
@@ -73,11 +74,17 @@ class ImportMethodScreen(ModalScreen):
         card.border_title = _t("⇪ Import from Spotify")
         yield card
 
+    # A second Enter right after the one that opened it chose the first way, unseen.
+    SETTLE_S = 0.25
+
     def on_mount(self) -> None:
+        self._opened_at = time.monotonic()
         self.query_one("#method_options", OptionList).focus()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         event.stop()
+        if time.monotonic() - self._opened_at < self.SETTLE_S:
+            return
         self.dismiss(event.option.id)
 
     def action_cancel(self) -> None:
@@ -107,7 +114,7 @@ class SpotifyImportMixin:
         if self._spotify_import_supported():
             from ..spotify import spotify_export as se
             if se.looks_like_export(raw):
-                self._import_from_export(raw)
+                self._import_from_export(raw, asked_now=True)
                 return True
         kind, ref = si.classify_import_input(raw)
         name = getattr(getattr(self, "spotify", None), "name", "")
@@ -178,7 +185,7 @@ class SpotifyImportMixin:
                 logger.debug("link import start dropped")
         threading.Thread(target=worker, daemon=True).start()
 
-    def _import_from_export(self, path: str, reader=None) -> None:
+    def _import_from_export(self, path: str, reader=None, asked_now: bool = False) -> None:
         """Spotify's «Download your data» export (ZIP / folder / JSON) or Exportify's ZIP: a file on this
         computer, no Spotify API (spt_tui/spotify/spotify_export.py). Opens the same choice as Import from
         Spotify. ``reader``: builds the source when it is not one file at ``path`` (Exportify's CSVs)."""
@@ -187,8 +194,12 @@ class SpotifyImportMixin:
             return
         self._import_reading = True
         mark = self._input_mark()
-        self._notify(_t("[b]Reading your Spotify data export…[/b] (a file on this computer; nothing is sent to Spotify)"),
-                     seconds=20.0)
+        # Exportify's files (``reader``, or found by the watcher) come when they come: no window for them.
+        card = self._import_reading_card(_t("[b]Reading your Spotify data export…[/b] (a file on this computer; "
+                                            "nothing is sent to Spotify)")) if asked_now else None
+        if card is None:
+            self._notify(_t("[b]Reading your Spotify data export…[/b] (a file on this computer; nothing is sent to Spotify)"),
+                         seconds=20.0)
 
         def worker():
             from ..spotify import spotify_export as se
@@ -199,12 +210,13 @@ class SpotifyImportMixin:
                 logger.warning("Spotify data export not read: %s", exc)
                 msg = str(exc) if isinstance(exc, se.ExportError) else type(exc).__name__
                 try:
-                    self.call_from_thread(self._show_import_read_error, msg)
+                    self.call_from_thread(self._import_read, card, lambda: self._show_import_read_error(msg))
                 except Exception:
                     warn_ignored()
                 return
             try:
-                self.call_from_thread(self._show_import_selection, source, summary, mark, True)
+                self.call_from_thread(self._import_read, card, lambda: self._show_import_selection(
+                    source, summary, mark if card is None else None, True))
             except Exception:
                 logger.debug("import selection paint dropped")
         threading.Thread(target=worker, daemon=True).start()
@@ -222,6 +234,9 @@ class SpotifyImportMixin:
             return
         if not self._spotify_import_supported():
             self.action_import_from_spotify()         # says why not
+            return
+
+        if any(isinstance(s, ImportMethodScreen) for s in self.screen_stack):
             return
 
         def answer(way) -> None:
@@ -334,7 +349,9 @@ class SpotifyImportMixin:
             return
         self._import_reading = True
         mark = self._input_mark()
-        self._notify(_t("[b]Import from Spotify:[/b] reading your Spotify library (read-only)…"), seconds=30.0)
+        card = self._import_reading_card(_t("Reading your Spotify library (it is only read)…"))
+        if card is None:
+            self._notify(_t("[b]Import from Spotify:[/b] reading your Spotify library (read-only)…"), seconds=30.0)
 
         def worker():
             try:
@@ -344,15 +361,33 @@ class SpotifyImportMixin:
                 logger.exception("Spotify import: reading the library failed")
                 msg = str(exc) or type(exc).__name__
                 try:
-                    self.call_from_thread(self._show_import_read_error, msg)
+                    self.call_from_thread(self._import_read, card, lambda: self._show_import_read_error(msg))
                 except Exception:
                     warn_ignored()
                 return
             try:
-                self.call_from_thread(self._show_import_selection, source, summary, mark)
+                # With the card open the keys pressed meanwhile went to it: nobody moved on.
+                self.call_from_thread(self._import_read, card, lambda: self._show_import_selection(
+                    source, summary, mark if card is None else None))
             except Exception:
                 logger.debug("import selection paint dropped")
         threading.Thread(target=worker, daemon=True).start()
+
+    def _import_reading_card(self, text: str):
+        """The "reading…" card, or None (another card is open). Esc drops the answer."""
+        def cancelled() -> None:
+            self._import_reading = False
+            self._notify(_t("[b]Import cancelled.[/b]"))
+        from .playlist_dialogs import open_reading
+        return open_reading(self, _t("⇪ Import from Spotify"), text, cancelled)
+
+    @staticmethod
+    def _import_read(card, then) -> None:
+        """The library was read (or not): ``then()`` in the place of ``card``."""
+        if card is None:
+            then()
+        else:
+            card.finish(then)
 
     def _show_import_read_error(self, msg: str) -> None:
         """The status line only: the panel is never touched (C9, 2026-11-26)."""
@@ -363,7 +398,7 @@ class SpotifyImportMixin:
     def _show_import_selection(self, source, summary: dict, mark=None, from_export: bool = False) -> None:
         self._import_reading = False
         # The library took its time: keys pressed meanwhile keep their place.
-        moved = self._user_moved_on(mark)
+        moved = mark is not None and self._user_moved_on(mark)
         options = [(_t("Liked Songs ({})", summary.get('liked', 0)), "liked"),
                    (_t("Saved Albums ({})", summary.get('albums', 0)), "albums"),
                    (_t("Followed Artists ({})", summary.get('artists', 0)), "artists"),
@@ -432,6 +467,8 @@ class SpotifyImportMixin:
             if source is not None and not sync:
                 self._notify(self._job_busy_message(), warn=True)
             return
+        if sync and len(self.screen_stack) > 1:
+            return      # the review card (or another) is open: its answers and this would undo each other
         running = getattr(self, "_navidrome_running_now", None)
         if callable(running) and running():
             # One long job at a time: both draw on the player's border and Ctrl+X stops one of them.

@@ -379,8 +379,10 @@ class VisualizerMixin:
         if not proc.alive():
             # Also when cava died without an error (killed from outside): the
             # last frame used to stay on screen for ever (C19a).
+            why = proc.error or _t('cava failed')
             self._vis_on = False
-            self._notify(_t("[b]Visualizer stopped:[/b] {}", rich_escape(proc.error or _t('cava failed'))), warn=True)
+            self._stop_visualizer_process()      # the repaint timer too: it kept firing for nothing
+            self._notify(_t("[b]Visualizer stopped:[/b] {}", rich_escape(why)), warn=True)
             return
         w, h = self._vis_size()
         if abs(w - getattr(self, "_vis_width", w)) >= 4:

@@ -107,7 +107,7 @@ class MpvOfflineMixin:
         except OfflineError as exc:
             raise ProviderError(_t("Could not keep the download: {}.", exc)) from exc
         except OSError as exc:
-            raise ProviderError(_t("Could not keep the download: {}.", type(exc).__name__)) from exc
+            raise ProviderError(_t("Could not keep the download: {}.", exc.strerror or type(exc).__name__)) from exc
 
     def _tag_info(self, track: dict) -> dict:
         """Extra tag data for a download (year, track number, album artists,

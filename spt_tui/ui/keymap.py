@@ -124,7 +124,7 @@ BY_ACTION: Dict[str, KeyDef] = {k.action: k for k in KEYS}
 # Keys the navigation model owns: an override that takes one of them would lock
 # the user out of the interface.
 RESERVED = frozenset({"escape", "enter", "up", "down", "left", "right", "tab", "shift+tab",
-                      "ctrl+q", "ctrl+a", "ctrl+o", "backspace"})
+                      "ctrl+q", "ctrl+a", "ctrl+o", "ctrl+p", "backspace"})
 
 # What is printed for a key (Help, the editor). Textual's names -> what is on the keycap.
 _NAMES = {
@@ -374,7 +374,7 @@ class Keymap:
                 return _t("{} is reserved for navigation.", display_key(k))
             other = self.owner_of(k, skip=action)
             if other:
-                return _t("{} is already used by “{}”.", display_key(k), BY_ACTION[other].label)
+                return _t("{} is already used by “{}”.", display_key(k), t(BY_ACTION[other].label))
         data = dict(self.overrides)
         data[action] = ",".join(dict.fromkeys(norm))
         self._rebuild(data)
@@ -454,7 +454,7 @@ def help_rows(keymap: Optional[Keymap] = None, query: str = "") -> List[tuple]:
             shown = display_keys(km.keys_for(kd.action))
             text = t(kd.help)
             if q and q not in text.lower() and q not in kd.help.lower() and q not in shown.lower() \
-                    and q not in kd.label.lower():
+                    and q not in kd.label.lower() and q not in t(kd.label).lower():
                 continue
             rows.append((shown, text, not km.is_default(kd.action)))
         if section == S_NAV:

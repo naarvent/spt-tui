@@ -467,7 +467,7 @@ class SettingsMixin:
         self.local_rescan_select = FormOptionList(
             Option("Rescan the music folder now", id="rescan"), classes="settings-provider-select")
         found = [d for d in dirs if os.path.isdir(d)]
-        state = "found" if found else "not found"
+        state = t("found") if found else t("not found")
         return [section("Local files"),
                 *self._settings_field("Music folder", self.music_dir_input,
                                       f"Current: {os.pathsep.join(dirs)} ({state}). Several folders: separate "
@@ -621,6 +621,7 @@ class SettingsMixin:
                 if not isinstance(config.LOCAL_CFG, dict):
                     config.LOCAL_CFG = {}
                 config.LOCAL_CFG["music_dirs"] = dirs
+                self._unified_forget("local")
                 box.value = ""
                 box.placeholder = os.pathsep.join(dirs)
                 if not self._settings_save():

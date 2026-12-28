@@ -38,7 +38,7 @@ import re
 import threading
 import time
 import unicodedata
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from .. import config
 from ..config import logger
@@ -104,7 +104,7 @@ class ReadOnlySpotify:
     ALLOWED = frozenset({
         "current_user", "current_user_playlists", "playlist", "playlist_items",
         "current_user_saved_tracks", "current_user_saved_albums",
-        "current_user_followed_artists", "next",
+        "current_user_followed_artists", "next", "track",
     })
 
     def __init__(self, sp):
@@ -316,6 +316,10 @@ class SpotifySource:
         Developer Policy (III.9) lets an app move a user's own data to another service, nobody else's."""
         items = _pages(lambda o: self.sp.current_user_playlists(limit=50, offset=o), 50)
         me = self._me()
+        if not me and any(p and p.get("id") for p in items):
+            # Without the account nothing says which ones are the user's: none may be taken.
+            raise RuntimeError(_t("Spotify did not say which account this is, so your own playlists cannot be told "
+                                  "from the ones you follow. Try again in a moment."))
         self.not_own = 0
         out = []
         for p in items:
@@ -662,6 +666,8 @@ class TrackMatcher:
                         if part in e and not isinstance(e[part], dict):
                             del e[part]
                 _expire_source_data(d["tracks"])
+                _expire_playlists(d.get("spotify_playlists"))
+                _refill_source_data(d)
                 return d
         except FileNotFoundError:
             pass
@@ -679,7 +685,8 @@ class TrackMatcher:
 
     def _merge_others(self) -> None:
         """Another matcher (the review card, a second import) saved since this one read the file:
-        keep what it added. Ours wins where both have the key; what we deleted stays deleted."""
+        keep what it added. Ours wins where both have the key (except over an answer of the user, given
+        in the review card meanwhile); what we deleted stays deleted."""
         if self._file_stamp() == self._stamp:
             return
         disk = self._load()
@@ -687,6 +694,8 @@ class TrackMatcher:
             mine, known = self.cache.setdefault(k, {}), self._known.get(k, set())
             for key, val in disk[k].items():
                 if key not in mine and key not in known:
+                    mine[key] = val
+                elif k == "tracks" and val.get("user") and key in mine and not mine[key].get("user"):
                     mine[key] = val
 
     def _note_synced(self) -> None:
@@ -814,7 +823,7 @@ class TrackMatcher:
         if hit and not self._own(hit):
             hit = None              # a hit of another target (an old shared cache): search again
         if hit and self._keep_cached(hit, retry_not_found, recheck_old):
-            if "src" not in hit:
+            if not (hit.get("src") or {}).get("name"):
                 hit["src"] = _src_summary(src)  # for the review card (saved with the next save)
                 hit["at"] = int(time.time())
             return dict(hit)
@@ -899,6 +908,64 @@ def _expire_source_data(tracks: dict, now: Optional[float] = None) -> None:
         elif now - at > SOURCE_DATA_DAYS * 86400:
             entry.pop("src", None)
             entry.pop("discarded", None)
+
+
+def _expire_playlists(playlists, now: Optional[float] = None) -> None:
+    """The same 30 days for the song lists Send to Navidrome keeps by snapshot (they stayed for
+    ever): dropped, and read again from Spotify the next time."""
+    if not isinstance(playlists, dict):
+        return
+    now = time.time() if now is None else now
+    for pid, e in list(playlists.items()):
+        at = e.get("at") if isinstance(e, dict) else None
+        if not isinstance(e, dict) or (isinstance(at, (int, float)) and now - at > SOURCE_DATA_DAYS * 86400):
+            del playlists[pid]
+        elif not isinstance(at, (int, float)):
+            e["at"] = int(now)          # from before the date was kept: 30 days from today
+
+
+def _refill_source_data(cache: dict) -> None:
+    """The Spotify data a doubtful song lacks, from the lists Send to Navidrome keeps (with their
+    date, so it does not outlive the 30 days)."""
+    missing = set(unreviewable_doubtful(cache))
+    lists = cache.get("spotify_playlists")
+    if not missing or not isinstance(lists, dict):
+        return
+    for e in lists.values():
+        tracks = e.get("tracks")
+        for src in tracks if isinstance(tracks, list) else []:
+            if isinstance(src, dict) and src.get("id") in missing and src.get("name"):
+                missing.discard(src["id"])
+                cache["tracks"][src["id"]].update(src=_src_summary(src), at=e["at"])
+
+
+def fetch_source_data(matcher: "TrackMatcher", sp, limit: int = 100) -> int:
+    """Ask Spotify, song by song, for the data the doubtful ones lack (their id is kept), and save
+    it: importing again only helps while the song is still in a list. Returns how many were
+    recovered; one that Spotify no longer has is passed over, any other failure stops."""
+    found: Dict[str, dict] = {}
+    for sid in unreviewable_doubtful(matcher.cache)[:limit]:
+        try:
+            t = sp.track(sid) or {}
+        except Exception as exc:
+            if getattr(exc, "http_status", None) in (400, 404):
+                continue
+            logger.warning("review: the Spotify data could not be read (%s)", type(exc).__name__)
+            break
+        if not t.get("name"):
+            continue
+        src = {"name": t["name"], "artists": [a.get("name") for a in t.get("artists") or [] if isinstance(a, dict)],
+               "album": (t.get("album") or {}).get("name"), "duration_ms": t.get("duration_ms")}
+        found[sid] = _src_summary(src)
+    if not found:
+        return 0
+    # Read again: an import may have changed the file while Spotify answered.
+    fresh = TrackMatcher(None, cache_path=matcher.cache_path)
+    for sid in unreviewable_doubtful(fresh.cache):
+        if sid in found:
+            fresh.cache["tracks"][sid].update(src=found[sid], at=int(time.time()))
+    fresh.save()
+    return len(found)
 
 
 def _min_track(t: dict) -> dict:

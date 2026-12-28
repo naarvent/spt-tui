@@ -133,18 +133,29 @@ class NavidromeAPI:
             return None
         return bool(st.get("scanning"))
 
+    MAX_SILENT_POLLS = 3
+
     def wait_scan(self, *, should_stop: Callable[[], bool] = lambda: False, timeout: float = 900.0,
                   poll: float = 3.0, first_wait: float = 2.0) -> bool:
         """Wait until the scan that was just asked for ends. True when it ended
         (or the server does not report), False on timeout or stop."""
         self._sleep(first_wait)
         end = self._now() + timeout
+        silent = 0
         while self._now() < end:
             if should_stop():
                 return False
             state = self.scanning()
-            if state is not True:
+            if state is None:
+                # One lost answer (a busy NAS) is not the end of the scan: the new songs would be
+                # looked for too soon and left out of the playlists.
+                silent += 1
+                if silent >= self.MAX_SILENT_POLLS:
+                    return True
+            elif not state:
                 return True
+            else:
+                silent = 0
             self._sleep(poll)
         return False
 
@@ -309,13 +320,11 @@ class NavidromeAPI:
         return [str(e.get("id")) for e in pl.get("entry") or [] if isinstance(e, dict) and e.get("id")]
 
     def find_playlists(self, name: str) -> List[str]:
-        """Ids of OUR server playlists called exactly ``name`` (listing order kept), [] on error.
+        """Ids of OUR server playlists called exactly ``name`` (listing order kept). Raises
+        NavidromeError when they cannot be listed: "none" would create a second copy of the playlist.
         getPlaylists also lists other users' public playlists: those are skipped (they cannot be
         written to, and an import must never adopt someone else's playlist)."""
-        try:
-            pls = (self.call("getPlaylists").get("playlists") or {}).get("playlist") or []
-        except NavidromeError:
-            return []
+        pls = (self.call("getPlaylists").get("playlists") or {}).get("playlist") or []
         me = (self.user or "").lower()
         return [str(p["id"]) for p in pls if isinstance(p, dict) and p.get("id") and p.get("name") == name
                 and not (me and p.get("owner") and str(p["owner"]).lower() != me)]

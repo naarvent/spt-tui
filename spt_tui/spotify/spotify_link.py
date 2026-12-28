@@ -203,14 +203,16 @@ class LinkSource:
         return info
 
     def _refuse_not_own(self, meta: dict) -> None:
-        """Somebody else's playlist, with the user signed in: Spotify's Developer Policy (III.9) does not let
-        an app move it. Without a sign-in (the app's own token) nothing says whose it is."""
+        """Somebody else's playlist (collaborative too), with the user signed in: Spotify's Developer Policy
+        (III.9) does not let an app move it. Without a sign-in (the app's own token) nothing says whose it is."""
         owner = (meta.get("owner") or {}).get("id") if isinstance(meta.get("owner"), dict) else None
-        if not owner or meta.get("collaborative"):
+        if not owner:
             return
         try:
             me = (self.sp.current_user() or {}).get("id")
-        except Exception:
+        except Exception as exc:
+            if getattr(exc, "http_status", None) not in (401, 403):     # signed in, but no answer: not known, not allowed
+                raise _translate(exc) from exc
             logger.debug("Spotify link: no user signed in; owner not checked", exc_info=True)
             return
         if me and str(me) != str(owner):

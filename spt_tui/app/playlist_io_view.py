@@ -521,7 +521,27 @@ class PlaylistIOMixin:
             return
         kind, pid, name = target
         prov = self.spotify
-        self._notify(_t("[b]Reading[/b] {}…", rich_escape(name or _t("playlist"))), sticky=True)
+        from .playlist_dialogs import open_reading
+
+        def cancelled() -> None:
+            self._io_busy = False
+        reading = _t("[b]Reading[/b] {}…", rich_escape(name or _t("playlist")))
+        card = open_reading(self, _t("⇄ Copy playlist to…"), reading, cancelled)
+        if card is None:
+            self._notify(reading, sticky=True)
+
+        def answered(then) -> None:
+            """The card (if any) gives way to ``then()``; nothing when it was cancelled."""
+            try:
+                self.call_from_thread(then if card is None else lambda: card.finish(then))
+            except Exception:
+                self._io_busy = False
+
+        def failed(text: str, **kw) -> None:
+            def say() -> None:
+                self._io_busy = False
+                self._notify(text, warn=True, **kw)
+            answered(say)
 
         def work() -> None:
             nonlocal name
@@ -532,13 +552,11 @@ class PlaylistIOMixin:
                 statuses = [providers.provider_status(n) for n in providers.PROVIDER_NAMES if n != prov.name]
             except Exception as exc:
                 logger.exception("reading the playlist to copy failed")
-                self._io_busy = False
-                self._io_say(_t("[b]Could not read the playlist:[/b] {}", rich_escape(str(exc) or type(exc).__name__)),
-                             warn=True, seconds=8)
+                failed(_t("[b]Could not read the playlist:[/b] {}", rich_escape(str(exc) or type(exc).__name__)),
+                       seconds=8)
                 return
             if not described:
-                self._io_busy = False
-                self._io_say(_t("[b]That playlist is empty.[/b]"), warn=True)
+                failed(_t("[b]That playlist is empty.[/b]"))
                 return
 
             def ask() -> None:
@@ -551,10 +569,7 @@ class PlaylistIOMixin:
                     threading.Thread(target=self._io_transfer, args=(dest, name, described),
                                      name="spt-transfer", daemon=True).start()
                 self.push_screen(TransferTargetScreen(name, len(described), statuses), chosen)
-            try:
-                self.call_from_thread(ask)
-            except Exception:
-                self._io_busy = False
+            answered(ask)
         threading.Thread(target=work, name="spt-transfer-read", daemon=True).start()
 
     def _io_transfer(self, dest: str, name: str, described: List[dict]) -> None:

@@ -22,6 +22,8 @@ The screens only ask; the app does the work in its callbacks
 """
 from __future__ import annotations
 
+import time
+
 from typing import Iterable, Optional
 
 from textual.app import ComposeResult
@@ -30,7 +32,7 @@ from rich.segment import Segment
 from rich.style import Style as RichStyle
 from textual.screen import ModalScreen
 from textual.strip import Strip
-from textual.widgets import Button, Input, SelectionList, Static
+from textual.widgets import Button, Input, LoadingIndicator, SelectionList, Static
 
 from ..config import logger
 from ..i18n import t as _t
@@ -466,6 +468,73 @@ class MarkSelectionList(SelectionList):
         mark = ("x" if USE_ASCII else "●") if on else "·"
         gap = Segment(" ", base) if base is not None else Segment(" ")
         return Strip([Segment(mark, st), gap, *line])
+
+
+class ReadingScreen(CardScreen):
+    """Shown at once while a slow library is read, in the place of the card that follows: only a
+    line on the status bar looked like Enter had done nothing, and the keys pressed meanwhile kept
+    the next card from opening. Any key but Esc is ignored."""
+
+    def __init__(self, title: str, text: str, on_cancel=None):
+        super().__init__()
+        self._title = title
+        self._text = text
+        self._on_cancel = on_cancel
+        self._key_at = 0.0
+        self.over = False               # cancelled or finished: a late answer is not for it
+
+    def compose(self) -> ComposeResult:
+        yield self._card(self._title, Static(self._text, classes="card-text"),
+                         LoadingIndicator(id="reading_dots"),
+                         Static(_t("Esc cancel"), classes="card-keys"))
+
+    def on_mount(self) -> None:
+        dots = self.query_one("#reading_dots")
+        dots.styles.height = 1
+        dots.styles.margin = (1, 0)
+        # A quick answer goes straight to the next card, without a window that flashes by.
+        card = self.query_one(".card")
+        card.visible = False
+        self.set_timer(0.15, lambda: setattr(card, "visible", True))
+
+    def action_cancel(self) -> None:
+        if self.over:
+            return
+        self.over = True
+        self.dismiss(None)
+        if self._on_cancel is not None:
+            self._on_cancel()
+
+    QUIET_S = 0.4
+
+    def on_key(self, event) -> None:
+        self._key_at = time.monotonic()
+
+    def finish(self, then=None) -> None:
+        """Close it and, in the same repaint, open what follows (``then()``)."""
+        if self.over:
+            return
+        app = self.app
+        # Another card over it (a tiny window), or somebody still pressing Enter, who would choose
+        # something in the next card without seeing it: wait.
+        if app.screen is not self or time.monotonic() - self._key_at < self.QUIET_S:
+            if self in app.screen_stack:
+                app.set_timer(0.2, lambda: self.finish(then))
+            return
+        self.over = True
+        with app.batch_update():
+            app.pop_screen()
+            if then is not None:
+                then()
+
+
+def open_reading(app, title: str, text: str, on_cancel=None) -> Optional[ReadingScreen]:
+    """The card, or None when another one is open (the status line has to do)."""
+    if len(getattr(app, "screen_stack", ()) or ()) != 1:
+        return None
+    card = ReadingScreen(title, text, on_cancel)
+    app.push_screen(card)
+    return card
 
 
 class ImportSpotifyScreen(CardScreen):
