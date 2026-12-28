@@ -333,6 +333,10 @@ def detect_install(*, frozen: Optional[bool] = None, prefix: Optional[str] = Non
         # The venv's own name: installs made before the rename are called «spotify-tui».
         _, inside, rest = p.lower().partition("/pipx/venvs/")
         name = (rest.split("/", 1)[0] if inside else os.path.basename(p)) or PIPX_NAME
+        # `pipx install --global`: only `sudo pipx upgrade --global` reaches it, which the app cannot run.
+        shared = (os.environ.get("PIPX_GLOBAL_HOME") or "/opt/pipx").replace("\\", "/").rstrip("/").lower()
+        if p.lower().startswith(shared + "/venvs/"):
+            return Install("pipx", f"sudo pipx upgrade --global {name}", False)
         argv = (pipx, "upgrade", name) if pipx else ()
         return Install("pipx", f"pipx upgrade {name}", bool(argv), argv)
     spec = f"spt-tui @ git+{GIT_URL}" + (f"@v{tag}" if tag else "")

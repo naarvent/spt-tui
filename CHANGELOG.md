@@ -32,6 +32,7 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - Fewer requests to Spotify (it asks less often when nothing is playing).
 
 ### Fixed
+- Installed with `pipx install --global`, the update notice gives the command that works (`sudo pipx upgrade --global`).
 - YouTube Music: songs from your library (saved or imported) show their cover.
 - `spt -p spotify backup` (options before a command) works.
 - Seeking while a song is still loading is applied once it loads.
