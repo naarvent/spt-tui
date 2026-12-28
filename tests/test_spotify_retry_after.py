@@ -76,7 +76,7 @@ def main_checks(port):
     check("long Retry-After: it fails with a 429", getattr(exc, "http_status", None) == 429, repr(exc))
     check("long Retry-After: one request, no retry", State.hits == 1, f"hits={State.hits}")
     check("long Retry-After: the cooldown uses the real value",
-          3500 < SP.rate_limit_left() <= 3600, f"left={SP.rate_limit_left():.0f}")
+          3500 < SP.rate_limit_left() <= 3600.5, f"left={SP.rate_limit_left():.0f}")     # 0.5: float rounding
 
     reset("1", 1)
     dt, out, exc = call(client(port))
