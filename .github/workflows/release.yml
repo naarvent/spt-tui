@@ -163,6 +163,8 @@ jobs:
           Get-Content $out
 
       - name: Upload build artifact
+        # Only for test runs: a full artifact quota must not stop the release below.
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: spt-tui-setup-${{ steps.ver.outputs.version }}

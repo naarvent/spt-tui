@@ -220,8 +220,14 @@ async def test_hot_switch():
             check("sidebar reloaded from the new provider", ok, repr(pl_names(app)))
             ok = await poll(lambda: ("abba", "track") in new.searches)
             check("active search view re-run on the new provider", ok, repr(new.searches))
-            check("choice persisted to spt_config.json", config.LOCAL_CFG.get("provider") == "subsonic"
-                  and '"subsonic"' in open(config.CONFIG_PATH).read())
+            def saved() -> bool:       # written by the switch's worker, after the provider changes
+                try:
+                    with open(config.CONFIG_PATH) as fh:
+                        return '"subsonic"' in fh.read()
+                except OSError:
+                    return False
+            ok = await poll(saved)
+            check("choice persisted to spt_config.json", config.LOCAL_CFG.get("provider") == "subsonic" and ok)
             ok = await poll(lambda: "saved" in status_text(app))
             check("status line confirms the switch", ok, status_text(app))
             check("sub_title shows the provider", app.sub_title == "Subsonic")

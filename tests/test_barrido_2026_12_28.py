@@ -19,6 +19,8 @@ from spt_tui.app.mpris_view import MprisMixin
 
 MprisMixin._mpris_start = lambda self: None
 LocalPlayer.start = lambda self, *a, **k: None
+# No sign-in card from the start-up check: on a slow runner it arrives in the middle of the test.
+SptPy._open_spotify_setup = lambda self, *a, **k: False
 RESULTS = []
 
 

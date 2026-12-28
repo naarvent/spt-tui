@@ -22,6 +22,8 @@ from spt_tui.spotify import spotify_import as si
 
 MprisMixin._mpris_start = lambda self: None
 LocalPlayer.start = lambda self, *a, **k: None
+# No sign-in card from the start-up check: on a slow runner it arrives after the test cleared the screens.
+SptPy._open_spotify_setup = lambda self, *a, **k: False
 RESULTS = []
 SUMMARY = {"liked": 3, "albums": 1, "artists": 0, "playlists": [{"id": "x", "name": "[Rock] mix", "total": 2}]}
 
