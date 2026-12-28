@@ -377,6 +377,34 @@ class OfflineStore:
             logger.info("offline: removed %d stale partial download(s)", n)
         return n
 
+    def clear_unindexed(self, max_age_s: Optional[float] = None) -> int:
+        """Delete files in the store's folder that no entry names (nothing can play, send or
+        delete them). Only for a store that is all the app's own, like the import's temporary one.
+        Recent ones are kept, as with partials. Returns how many were removed. Never raises."""
+        age = self.PARTIAL_STALE_S if max_age_s is None else float(max_age_s)
+        n, now = 0, time.time()
+        with self._lock:
+            known = {e.get("file") for e in self._load().values()}
+            try:
+                names = os.listdir(self.root)
+            except OSError:
+                return 0
+            for name in names:
+                path = os.path.join(self.root, name)
+                ext = os.path.splitext(name)[1]
+                if (name in known or name.startswith((".", "index.json")) or not ext
+                        or ext in (".json", ".bad", ".tmp")):
+                    continue
+                try:
+                    if os.path.isfile(path) and now - os.path.getmtime(path) > age:
+                        os.remove(path)
+                        n += 1
+                except OSError:
+                    continue
+        if n:
+            logger.info("offline: removed %d file(s) outside the index", n)
+        return n
+
     def add(self, track: dict, src_path: str, info: Optional[dict] = None) -> str:
         """Move a finished download in, record it and prune to the cap.
         Returns the stored path. Raises OfflineError if the file is missing

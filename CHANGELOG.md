@@ -32,6 +32,20 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - Fewer requests to Spotify (it asks less often when nothing is playing).
 
 ### Fixed
+- YouTube Music: songs from your library (saved or imported) show their cover.
+- `spt -p spotify backup` (options before a command) works.
+- Seeking while a song is still loading is applied once it loads.
+- A cancelled «Remove from the playlist?» question no longer comes back a few seconds later.
+- Turning YouTube Music off stops what it was playing and empties the queue.
+- Lyrics saved with `L` from Spicy Lyrics are deleted after 30 days.
+- A playlist whose owner Spotify does not give is treated as somebody else's: not imported, not exported.
+- An album or artist not found by an import is searched again next time.
+- Deleting a copy from Library › Downloaded removes its row at once.
+- Downloading a replaced YouTube video fetches the one that plays.
+- Soloist: unpacking no longer freezes the window, closing the card cancels the download, and its errors follow the language.
+- A message too long for the Now Playing border wraps on its own row instead of being cut.
+- Keys are written as typed (`d` and `Shift+D`), the seek shortcuts have readable names, and the choice rows of the playlist card line up.
+- Old temporary copies that no import could reach are deleted (with «Delete temporary» on).
 - **Memory** no longer grows while you browse (about 60 MB a minute before).
 - Reopening a playlist or library view that is already loaded is immediate.
 - Large local playlists open faster, and mpv uses about 10 MB less.

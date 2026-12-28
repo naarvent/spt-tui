@@ -25,6 +25,7 @@ except Exception:
     pyfiglet = None
 
 from .. import config
+from ..lyrics import spicy_lyrics
 from ..config import logger, warn_ignored
 from ..i18n import t
 from ..constants import LIBRARY_ITEMS, build_welcome
@@ -513,6 +514,9 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
         except Exception:
             logger.exception("matugen watch could not start")
         self._session_restore()
+        # Lyrics saved from Spicy Lyrics go after 30 days, opened or not.
+        threading.Thread(target=spicy_lyrics.expire_saved, args=(self._local_lyrics_dir(),),
+                         name="spt-lyrics-expire", daemon=True).start()
         try:
             self._mpris_start()
         except Exception:
@@ -987,22 +991,24 @@ class CoreMixin(DeviceSelectMixin, WelcomeMixin, HelpKeysMixin, PromptInputMixin
             return
         markup = getattr(self, "_status_markup", "") or ""
         footer = self._status_footer_shown()
-        # No key-hints bar (the default since 2026-11-26): the message goes on the bottom border
-        # of Now Playing, like the job progress, and takes no row.
-        self._border_msg = (markup, bool(getattr(self, "_status_warn", False))) if markup and not footer else None
-        card = getattr(self, "_settings_card_message", None)     # the floating Settings frame (§4.15)
-        if callable(card):
-            card(markup, bool(getattr(self, "_status_warn", False)))
-        line.set_class(bool(markup) and footer, "-shown")
-        paint = getattr(self, "_now_border_paint", None)
-        if callable(paint):
-            paint()
         try:
             from rich.text import Text
             n = Text.from_markup(markup).cell_len
         except Exception:
             n = len(markup)
-        width = max(10, int(getattr(getattr(self, "size", None), "width", 0) or 80) - 2)
+        screen = int(getattr(getattr(self, "size", None), "width", 0) or 80)
+        long = n > max(16, screen - 8)      # the room on the border (job_progress)
+        # No key-hints bar (the default since 2026-11-26): the message goes on the bottom border
+        # of Now Playing, like the job progress, and takes no row.
+        self._border_msg = (markup, bool(getattr(self, "_status_warn", False))) if markup and not footer and not long else None
+        card = getattr(self, "_settings_card_message", None)     # the floating Settings frame (§4.15)
+        if callable(card):
+            card(markup, bool(getattr(self, "_status_warn", False)))
+        line.set_class(bool(markup) and (footer or long), "-shown")
+        paint = getattr(self, "_now_border_paint", None)
+        if callable(paint):
+            paint()
+        width = max(10, screen - 2)
         line.set_class(footer and n <= width, "-over")
 
     def _cancel_status_timer(self) -> None:

@@ -34,9 +34,15 @@ def main() -> None:
     if any(a in ("--version", "-V") for a in argv):
         print(f"spt-tui {__version__}")
         return
-    from .cli import COMMANDS, run_command
-    if argv and argv[0] in COMMANDS:
-        sys.exit(run_command(argv))
+    from .cli import run_command, split_global_options
+    before, rest = split_global_options(argv)
+    if rest:
+        opts = build_parser().parse_args(before)      # `spt -p spotify backup`
+        if opts.provider:
+            os.environ["SPT_PROVIDER"] = opts.provider
+        if opts.log_level:
+            os.environ["SPT_LOG_LEVEL"] = opts.log_level.upper()
+        sys.exit(run_command(rest))
     args = build_parser().parse_args(argv)
     # SPT_PROVIDER is read when the provider is chosen (later): the env var is enough.
     if args.provider:

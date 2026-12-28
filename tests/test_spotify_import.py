@@ -44,7 +44,7 @@ class FakeSpotify:
         self.writes = []
     def current_user(self): return {"id": "me"}
     def current_user_playlists(self, limit=50, offset=0):
-        items = [{"id": "PL1", "name": "Mi playlist", "items": {"total": len(PL_TRACKS)}}]
+        items = [{"id": "PL1", "name": "Mi playlist", "owner": {"id": "me"}, "items": {"total": len(PL_TRACKS)}}]
         return {"items": items[offset:offset + limit], "next": None, "total": 1}
     def playlist_items(self, pid, limit=100, offset=0, fields=None):
         items = [{"item": t} for t in PL_TRACKS] + [{"item": {"type": "episode", "id": "ep"}}]

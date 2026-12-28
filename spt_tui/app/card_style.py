@@ -140,6 +140,7 @@ def fit_button_rows(screen) -> None:
             continue
         each = max(_label_width(b) - (2 if str(b.label).startswith("● ") else 0) for b in buttons) + 2 + BUTTON_PAD
         for b in buttons:
+            b.styles.min_width = each     # a short row («No / Sí») must not be padded wider: its ● would shift
             b.styles.width = each
 
 

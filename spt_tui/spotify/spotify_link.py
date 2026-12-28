@@ -206,8 +206,6 @@ class LinkSource:
         """Somebody else's playlist (collaborative too), with the user signed in: Spotify's Developer Policy
         (III.9) does not let an app move it. Without a sign-in (the app's own token) nothing says whose it is."""
         owner = (meta.get("owner") or {}).get("id") if isinstance(meta.get("owner"), dict) else None
-        if not owner:
-            return
         try:
             me = (self.sp.current_user() or {}).get("id")
         except Exception as exc:
@@ -215,7 +213,7 @@ class LinkSource:
                 raise _translate(exc) from exc
             logger.debug("Spotify link: no user signed in; owner not checked", exc_info=True)
             return
-        if me and str(me) != str(owner):
+        if me and (not owner or str(me) != str(owner)):
             raise NotOwnedError(_t(NOT_OWNED_HELP))
 
     # --- the part of SpotifySource the importers use --------------------- #

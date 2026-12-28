@@ -145,6 +145,7 @@ class SoloistSetupScreen(CardScreen):
         self.lp = lp
         self._since = None              # guided way: watching Downloads since this moment
         self._fetching = False
+        self._unpacking = False
         self._left = (None, None)       # (program path, days it still works)
 
     def compose(self) -> ComposeResult:
@@ -221,16 +222,25 @@ class SoloistSetupScreen(CardScreen):
             return
         folder = exportify.downloads_dir()
         found = soloist.find_archive(folder, self._since) if folder else None
-        if found:
-            try:
-                soloist.install_archive(found, self.lp._cache_dir)
-            except (OSError, ValueError):
-                logger.debug("soloist: archive not ready yet", exc_info=True)
-                return                  # still downloading: look again
-            self._since = None
-            self._installed()
-            self._say(_t("Installed."))
-            self._paint()
+        if found and not self._unpacking:
+            self._unpacking = True
+
+            def unpack() -> bool:       # off the UI thread: unpacking freezes it for a moment
+                try:
+                    soloist.install_archive(found, self.lp._cache_dir)
+                    return True
+                except (OSError, ValueError):
+                    logger.debug("soloist: archive not ready yet", exc_info=True)
+                    return False        # still downloading: look again
+
+            def done(ok) -> None:
+                self._unpacking = False
+                if ok:
+                    self._since = None
+                    self._installed()
+                    self._say(_t("Installed."))
+                    self._paint()
+            self._in_worker(unpack, done)
 
     def _fetch(self) -> None:
         if self._fetching:
@@ -240,13 +250,18 @@ class SoloistSetupScreen(CardScreen):
 
         def work() -> None:
             try:
-                soloist.download(self.lp._cache_dir)
+                soloist.download(self.lp._cache_dir, cancelled=lambda: not self.is_attached)
                 self._installed()
                 message = _t("Installed.")
+            except soloist.Cancelled:
+                return
             except Exception as exc:
                 logger.exception("soloist download failed")
                 message = _t("Download failed: {}", rich_escape(str(exc) or type(exc).__name__))
-            self.app.call_from_thread(done, message)
+            try:
+                self.app.call_from_thread(done, message)
+            except Exception:
+                logger.debug("soloist card closed meanwhile", exc_info=True)
 
         def done(message) -> None:
             self._fetching = False

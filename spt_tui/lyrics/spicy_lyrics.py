@@ -151,6 +151,7 @@ class Attribution:
     source: str = ""                     # raw API `source`, or "lrclib" / "local"
     uploader: Optional[Contributor] = None
     maker: Optional[Contributor] = None
+    fetched_at: float = 0.0              # when the cached body was fetched (0: just now)
 
 
 def _clean_text(s, limit: int = 60) -> str:
@@ -645,6 +646,88 @@ class SpicyCache:
 
 
 # --------------------------------------------------------------------------- #
+# Copies saved with `L`: Spicy Lyrics data keeps the 30-day limit there too
+# --------------------------------------------------------------------------- #
+SAVED_INDEX = "spicy_saved.json"        # {file name: {"at": fetched, "sha": of what was written}}
+_SAVED_LOCK = threading.Lock()
+
+
+def _saved_index(directory: str) -> dict:
+    try:
+        with open(os.path.join(directory, SAVED_INDEX), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_saved_index(directory: str, index: dict) -> None:
+    path = os.path.join(directory, SAVED_INDEX)
+    try:
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(index, fh, ensure_ascii=False)
+        replace_file(path + ".tmp", path)
+    except OSError:
+        logger.exception("spicy lyrics: could not note the saved file")
+
+
+def _file_sha(path: str) -> str:
+    try:
+        with open(path, "rb") as fh:
+            return hashlib.sha1(fh.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+def saved_since(directory: str, name: str) -> Optional[float]:
+    """When the Spicy data in the saved file ``name`` was fetched; None if it is not such a
+    copy (never was, or edited since: then it is the user's own)."""
+    e = _saved_index(directory).get(name)
+    if not isinstance(e, dict) or e.get("sha") != _file_sha(os.path.join(directory, name)):
+        return None
+    return float(e.get("at") or 0)
+
+
+def note_saved(directory: str, name: str, at: Optional[float]) -> None:
+    """Mark (``at``) or unmark (None) the just written file ``name``."""
+    with _SAVED_LOCK:
+        index = _saved_index(directory)
+        if at is None:
+            if index.pop(name, None) is None:
+                return
+        else:
+            index[name] = {"at": at, "sha": _file_sha(os.path.join(directory, name))}
+        _write_saved_index(directory, index)
+
+
+def expire_saved(directory: str, *, clock=time.time) -> int:
+    """Delete the saved copies older than 30 days and put back the user's own files that
+    saving had set aside. A copy the user edited stays. Returns how many went."""
+    with _SAVED_LOCK:
+        index = _saved_index(directory)
+        old = [n for n, e in index.items()
+               if not isinstance(e, dict) or not 0 <= clock() - float(e.get("at") or 0) < CACHE_TTL]
+        removed = 0
+        for name in old:
+            path = os.path.join(directory, os.path.basename(name))
+            e = index.pop(name)
+            if not isinstance(e, dict) or e.get("sha") != _file_sha(path):
+                continue
+            try:
+                os.remove(path)
+                removed += 1
+                stem = os.path.splitext(path)[0]
+                for original in (path, stem + ".ttml"):
+                    if os.path.exists(original + ".bak") and not os.path.exists(original):
+                        os.replace(original + ".bak", original)
+            except OSError:
+                logger.exception("spicy lyrics: could not delete an expired copy")
+        if old:
+            _write_saved_index(directory, index)
+        return removed
+
+
+# --------------------------------------------------------------------------- #
 # The service the UI calls (from a worker thread)
 # --------------------------------------------------------------------------- #
 @dataclass
@@ -765,7 +848,10 @@ class SpicyService:
                         return Outcome("notfound")
                 else:
                     try:
-                        return Outcome("found", parse_lyrics(e.get("body")))
+                        res = parse_lyrics(e.get("body"))
+                        if res.attribution is not None:
+                            res.attribution.fetched_at = float(e["fetched_at"])
+                        return Outcome("found", res)
                     except ValueError:
                         pass                               # old/bad entry: refetch
         if not before_network():

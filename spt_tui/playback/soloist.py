@@ -76,7 +76,7 @@ def install_archive(archive: str, cache_dir: str) -> str:
                 with zipfile.ZipFile(archive) as z:
                     member = next((n for n in z.namelist() if os.path.basename(n) == name), None)
                     if member is None:
-                        raise ValueError("no soloist program in the archive")
+                        raise ValueError(_t("no soloist program in the archive"))
                     with z.open(member) as src:
                         shutil.copyfileobj(src, out)
             else:
@@ -84,27 +84,31 @@ def install_archive(archive: str, cache_dir: str) -> str:
                     member = next((m for m in t.getmembers()
                                    if m.isfile() and os.path.basename(m.name) == name), None)
                     if member is None:
-                        raise ValueError("no soloist program in the archive")
+                        raise ValueError(_t("no soloist program in the archive"))
                     shutil.copyfileobj(t.extractfile(member), out)
         os.chmod(tmp, 0o755)
         path = os.path.join(dest, name)
         try:
             os.replace(tmp, path)
         except PermissionError as exc:      # Windows: the program is running
-            raise ValueError("Soloist is running: stop the playback or close spt, then try again") from exc
+            raise ValueError(_t("Soloist is running: stop the playback or close spt, then try again")) from exc
         return path
     except (tarfile.TarError, zipfile.BadZipFile, EOFError, zlib.error) as exc:
-        raise ValueError("the archive is damaged or unfinished") from exc
+        raise ValueError(_t("the archive is damaged or unfinished")) from exc
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
 
 
-def download(cache_dir: str, *, get=None) -> str:
+class Cancelled(Exception):
+    """The card was closed while downloading: nothing is installed."""
+
+
+def download(cache_dir: str, *, get=None, cancelled=None) -> str:
     """Fetch this computer's build from Spotify's own address and install it."""
     build = build_name()
     if not build:
-        raise ValueError("Spotify has no Soloist build for this computer")
+        raise ValueError(_t("Spotify has no Soloist build for this computer"))
     if get is None:
         import requests
         get = requests.get
@@ -115,10 +119,14 @@ def download(cache_dir: str, *, get=None) -> str:
             r.raise_for_status()
             with open(path, "wb") as fh:
                 for chunk in r.iter_content(1 << 16):
+                    if cancelled is not None and cancelled():
+                        raise Cancelled()
                     size += len(chunk)
                     if size > MAX_ARCHIVE:
-                        raise ValueError("the download is far bigger than Soloist")
+                        raise ValueError(_t("the download is far bigger than Soloist"))
                     fh.write(chunk)
+        if cancelled is not None and cancelled():
+            raise Cancelled()
         return install_archive(path, cache_dir)
 
 

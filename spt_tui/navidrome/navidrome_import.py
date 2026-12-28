@@ -750,6 +750,10 @@ class NavidromeImporter:
         A copy left by a failed import whose song reached the server another way (uploaded from
         another computer, to another WebDAV address) is not in the registry: the server's index,
         by video id, says so. It used to stay for ever when no list of this job had the song."""
+        if self.delete_temp:        # files a crash or a failed move left outside the index
+            sweep = getattr(self.staging, "clear_unindexed", None)
+            if callable(sweep):
+                sweep()
         try:
             ids = list(self.staging.ids())
         except Exception:

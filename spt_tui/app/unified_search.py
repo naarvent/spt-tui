@@ -110,7 +110,9 @@ class UnifiedSearchMixin:
         active = getattr(self, "spotify", None)
         active_name = getattr(active, "name", None)
         out = [(active_name, active)] if active is not None and active_name not in SEPARATE else []
-        out += [(n, None) for n in providers.PROVIDER_NAMES if n != active_name and n not in SEPARATE]
+        from ..privacy import consent
+        off = () if consent.accepted(consent.YTMUSIC) else ("ytmusic",)   # not a source: nothing failed
+        out += [(n, None) for n in providers.PROVIDER_NAMES if n != active_name and n not in SEPARATE + off]
         return out
 
     def _unified_forget(self, name: str) -> None:

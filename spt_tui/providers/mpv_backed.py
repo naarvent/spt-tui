@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from typing import Dict, List, Optional
 
 from ..config import logger
@@ -193,6 +194,23 @@ class MpvBackedProvider(MpvQueueMixin, MpvOfflineMixin, Provider):
                 make_tail=lambda: MpvPlayer(extra_args=self.MPV_ARGS, audio=audio_settings(),
                                             initial_volume=getattr(self._player, "_volume", 70)))
         cf.ensure_running()
+
+    def stop_all(self) -> None:
+        """Stop what plays and empty the queue (the source was turned off)."""
+        cf = getattr(self, "_crossfader", None)
+        if cf is not None:
+            cf.stop()
+        if self._resolver is not None:
+            try:
+                self._resolver.cancel_pending()
+            except Exception:
+                logger.exception("%s: stream cache cancel failed", self.name)
+        self._pending = None
+        self._window_pending = []
+        with self._meta_lock:
+            self._order, self._queued_ids, self._playing_queued = [], [], []
+        if self._player.is_running():
+            self._safe(self._player.command, "stop")
 
     def close(self) -> None:
         cf = getattr(self, "_crossfader", None)
@@ -860,7 +878,28 @@ class MpvBackedProvider(MpvQueueMixin, MpvOfflineMixin, Provider):
             return
         if not self._mpv_up():
             return
-        self._safe(self._player.seek, max(0, int(ms or 0)) / 1000.0)
+        seconds = max(0, int(ms or 0)) / 1000.0
+        self._seek_gen = gen = getattr(self, "_seek_gen", 0) + 1
+        try:
+            self._player.seek(seconds)
+        except MpvError:
+            # The song is still loading (mpv cannot seek yet): try again when it is.
+            path = self._player.get("path", None)
+            threading.Thread(target=self._seek_when_loaded, args=(gen, path, seconds),
+                             name="spt-seek", daemon=True).start()
+
+    def _seek_when_loaded(self, gen: int, path, seconds: float, *, tries: int = 40, pause: float = 0.25) -> None:
+        for _ in range(tries):
+            time.sleep(pause)
+            # A later seek, another song or nothing loaded: this one no longer applies.
+            if gen != self._seek_gen or not path or self._player.get("path", None) != path:
+                return
+            try:
+                self._player.seek(seconds)
+                return
+            except MpvError:
+                continue
+        logger.info("%s: the seek was dropped, the song did not load in time", self.name)
 
     def set_volume(self, volume: int) -> None:
         self._safe(self._player.set_volume, volume)

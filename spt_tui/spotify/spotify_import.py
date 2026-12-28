@@ -326,7 +326,7 @@ class SpotifySource:
             if not p or not p.get("id"):
                 continue
             owner = (p.get("owner") or {}).get("id") if isinstance(p.get("owner"), dict) else None
-            if me and owner and str(owner) != me:
+            if not owner or str(owner) != me:     # unknown owner: not taken
                 self.not_own += 1
                 continue
             total = ((p.get("items") or p.get("tracks") or {}).get("total")) or 0
@@ -868,7 +868,7 @@ class TrackMatcher:
         key = "albums" if kind == "album" else "artists"
         sid = src.get("id")
         hit = self.cache[key].get(sid) if sid else None
-        if hit:
+        if hit and hit.get("status") != "not_found":
             return dict(hit)
         artist = (src.get("artists") or [""])[0] if kind == "album" else ""
         q = f"{src.get('name', '')} {artist}".strip()
@@ -886,7 +886,7 @@ class TrackMatcher:
         status = "matched" if score >= threshold else ("doubtful" if score >= threshold - 0.15 else "not_found")
         res = {"status": status, "score": round(score, 4),
                "item": dict(best) if best is not None and status != "not_found" else None}
-        if sid:
+        if sid and status != "not_found":     # a miss is searched again next time, as with songs
             self.cache[key][sid] = res
         return dict(res)
 

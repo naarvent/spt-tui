@@ -105,6 +105,7 @@ class DeviceSelectMixin(LocalPlayerSetupMixin):
                                     "in the log)[/dim]", rich_escape(str(err)), rich_escape(name), rich_escape(url)),
                                  warn=True, sticky=True)
             elif kind == "auth_ok":
+                self._clear_status_line()       # «open this link» must not come back
                 self._notify(_t("[b]{} authorized.[/b] Starting the device…", rich_escape(name)))
             elif kind == "auth_timeout":
                 self._notify(_t("[b]{} was not authorized[/b] within {} s. Open Devices (d) and choose it again to retry.", rich_escape(name), data.get('seconds', 120)), warn=True, seconds=10.0)

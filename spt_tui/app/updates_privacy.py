@@ -607,6 +607,14 @@ class UpdatesPrivacyMixin:
         except Exception:
             logger.debug("third-party list not refreshed", exc_info=True)
 
+    def _ytmusic_silence(self) -> None:
+        """YouTube Music was turned off: what mpv has queued from it must not keep playing."""
+        self._unified_forget("ytmusic")
+        prov = getattr(self, "spotify", None)
+        if getattr(prov, "name", None) == "ytmusic" and callable(getattr(prov, "stop_all", None)):
+            # mpv answers over a socket: never on the UI thread.
+            threading.Thread(target=prov.stop_all, name="spt-ytmusic-stop", daemon=True).start()
+
     def _third_party_select(self, key: str) -> None:
         from ..privacy import consent
         if key == consent.YOUTUBE_COOKIES:
@@ -622,6 +630,8 @@ class UpdatesPrivacyMixin:
                 self._turn_off_librespot(key)
                 return
             consent.revoke(key)
+            if key == consent.YTMUSIC:
+                self._ytmusic_silence()
             self._notify(_t("[b]Turned off:[/b] {}. It will not be used until you turn it on again.",
                             rich_escape(name)))
             self._third_party_refresh()

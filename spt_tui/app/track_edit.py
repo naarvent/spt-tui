@@ -119,6 +119,7 @@ class TrackEditMixin:
         if getattr(self, "_pending_remove_track", None) is None:
             return
         self._pending_remove_track = None
+        self._clear_status_line()       # or the question came back after this message
         self._notify(_t("[b]Removal cancelled.[/b]"))
 
     def _apply_pending_remove_track(self) -> None:

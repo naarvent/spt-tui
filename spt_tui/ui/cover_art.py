@@ -96,7 +96,8 @@ def _cache_key(provider, track: dict) -> str:
     The image URL when the cover comes from one: every song of an album shares its cover, so a whole
     album is ONE download (and one file), not one per song. A provider hook (Subsonic: the URL carries
     a fresh salt every time) keeps the per-track key."""
-    url_key = "" if callable(getattr(provider, "cover_art", None)) else cover_url(track)
+    fetches = callable(getattr(provider, "cover_art", None)) and not getattr(provider, "cover_art_is_fallback", False)
+    url_key = "" if fetches else cover_url(track)      # a fallback hook leaves tracks with an image alone
     return url_key or str(track.get("uri") or track.get("id") or "")
 
 

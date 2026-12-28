@@ -810,7 +810,8 @@ class YTMusicProvider(LocalLibraryMixin, MpvBackedProvider):
         from ..privacy import consent
         if not consent.accepted(consent.YOUTUBE_DOWNLOADS):
             raise ProviderError(str(consent.ConsentRequired(consent.YOUTUBE_DOWNLOADS)))
-        url = WATCH_URL.format(track.get("id"))
+        vid = str(track.get("id"))
+        url = WATCH_URL.format(self._standins().get(vid, vid))      # the video that plays
         if self._downloader is not None:
             return self._downloader(url, dest_base)
         import glob
@@ -842,6 +843,21 @@ class YTMusicProvider(LocalLibraryMixin, MpvBackedProvider):
     def _norm_title(t) -> str:
         import re as _re
         return _re.sub(r"[^0-9a-z\u00c0-\uffff]+", "", str(t or "").lower())
+
+    cover_art_is_fallback = True
+
+    def cover_art(self, track: dict, size: int = 800) -> Optional[bytes]:
+        """Cover of a song that carries no image: the local library keeps only names and ids,
+        so it is asked for by video id. None: the song brings its own (or it is not a song)."""
+        from ..ui.cover_art import cover_url
+        uri = str(track.get("uri") or "")
+        if cover_url(track) or not uri.startswith("ytmusic:track:"):
+            return None
+        vid = uri.rsplit(":", 1)[-1]
+        data = self._yt().get_watch_playlist(vid, limit=1) or {}
+        first = (data.get("tracks") or [{}])[0]
+        url = self._cover_url(first.get("thumbnail")) if first.get("videoId") == vid else ""
+        return self._fetch_cover(url) if url else None
 
     def _track_images(self, thumbs) -> list:
         """Album images of a track from its thumbnails (cover art view)."""

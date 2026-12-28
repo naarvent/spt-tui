@@ -58,8 +58,8 @@ KEYS: Tuple[KeyDef, ...] = (
     KeyDef("sleep_timer", "T", "Sleep timer", "Stop the music after 15, 30, 60 or 90 minutes", S_PLAY),
     KeyDef("next", "n", "Next", "Next track", S_PLAY),
     KeyDef("prev_logic", "p", "Prev/Restart", "Previous track (restarts the current one first)", S_PLAY),
-    KeyDef("seek_back", "ctrl+left", "- s", "Seek back (seconds set in Settings)", S_PLAY),
-    KeyDef("seek_fwd", "ctrl+right", "+ s", "Seek forward", S_PLAY),
+    KeyDef("seek_back", "ctrl+left", "Seek -", "Seek back (seconds set in Settings)", S_PLAY),
+    KeyDef("seek_fwd", "ctrl+right", "Seek +", "Seek forward", S_PLAY),
     KeyDef("volume_down", "-", "Vol -", "Volume down", S_PLAY),
     KeyDef("volume_up", "+", "Vol +", "Volume up", S_PLAY),
     KeyDef("toggle_mute", "m", "Mute", "Mute / unmute", S_PLAY),
@@ -157,7 +157,7 @@ def esc(text) -> str:
 
 
 def display_key(key: str) -> str:
-    """``ctrl+shift+p`` -> ``Ctrl+Shift+P``; ``question_mark`` -> ``?``; ``R`` -> ``Shift+R``."""
+    """``ctrl+shift+p`` -> ``Ctrl+Shift+P``; ``question_mark`` -> ``?``; ``R`` -> ``Shift+R``; a bare ``d`` stays ``d``."""
     key = (key or "").strip()
     if not key:
         return ""
@@ -173,7 +173,7 @@ def display_key(key: str) -> str:
     elif len(base) == 1 and base.isalpha():
         if base.isupper() and not mods:
             out.append("Shift")
-        out.append(base.upper())
+        out.append(base.upper() if mods or base.isupper() else base)
     elif base.startswith("f") and base[1:].isdigit():
         out.append(base.upper())
     else:

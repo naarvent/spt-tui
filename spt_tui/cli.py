@@ -14,6 +14,17 @@ PLAYERCTL = ["playerctl", "-p", "spt_tui"]
 _CONTROL = {"next": "next", "prev": "previous", "toggle": "play-pause"}
 
 
+def split_global_options(argv):
+    """(options before the command, the command and its arguments). The second is
+    empty when there is no command: the whole line is then for the app."""
+    i = 0
+    while i < len(argv) and argv[i].startswith("-"):
+        i += 2 if argv[i] in ("-p", "--provider", "--log-level") else 1
+    if i < len(argv) and argv[i] in COMMANDS:
+        return list(argv[:i]), list(argv[i:])
+    return list(argv), []
+
+
 def _playerctl(*args, run=subprocess.run):
     return run([*PLAYERCTL, *args], capture_output=True, text=True, timeout=5)
 

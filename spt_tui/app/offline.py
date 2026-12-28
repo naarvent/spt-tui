@@ -177,6 +177,8 @@ class OfflineMixin:
                 return
             self._notify(_t("[b]Offline copy deleted:[/b] {}", rich_escape(track.get('name') or '')))
             self._repaint_offline_marks()
+            if (getattr(self, "_right_view", None) or ("",))[0] == "downloaded":
+                self._open_downloaded_table(push_stack=False)      # its row and count go too
             return
         self._enqueue_downloads([track])
 

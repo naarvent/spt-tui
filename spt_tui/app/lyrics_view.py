@@ -245,12 +245,21 @@ class LyricsMixin:
                 same = [f for f in os.listdir(d) if f.lower() in (stem.lower() + ".ttml", stem.lower() + ".lrc")]
             except OSError:
                 same = []
+            # Spicy Lyrics data keeps its 30 days, also when saved again from the saved copy.
+            marked = {f: at for f in same for at in [spicy_lyrics.saved_since(d, f)] if at is not None}
+            attr = getattr(self, "_lyrics_attr", None)
+            spicy_at = min(marked.values()) if marked else None
+            if spicy_at is None and attr is not None and attr.source not in ("local", "lrclib"):
+                spicy_at = attr.fetched_at or time.time()
             for f in same:
                 full = os.path.join(d, f)
                 if f.lower().endswith(".ttml") and not as_ttml:
-                    os.replace(full, full + ".bak")
+                    if f in marked:
+                        os.remove(full)
+                    else:
+                        os.replace(full, full + ".bak")
                 elif f.lower() == (stem + ext).lower():
-                    if not os.path.exists(full + ".bak"):
+                    if f not in marked and not os.path.exists(full + ".bak"):
                         shutil.copy2(full, full + ".bak")
                     path = full                     # overwrite it in place (same name / case)
             text = karaoke.to_ttml(klines, offset) if as_ttml else self._lyrics_as_lrc(offset)
@@ -258,6 +267,7 @@ class LyricsMixin:
             with open(tmp, "w", encoding="utf-8") as fh:
                 fh.write(text)
             os.replace(tmp, path)
+            spicy_lyrics.note_saved(d, os.path.basename(path), spicy_at)
         except OSError as exc:
             logger.exception("saving the synced lyrics failed")
             self._notify(_t("[b]Could not save the lyrics:[/b] {}", rich_escape(str(exc))), warn=True)
@@ -266,7 +276,8 @@ class LyricsMixin:
         offs = getattr(self, "_lyrics_offsets", None) or {}
         offs.pop(tid or "", None)
         self._notify(_t("[b]Lyrics saved[/b] with the offset applied ({} s): {}",
-                        f"{offset / 1000:+.2f}", rich_escape(path)), seconds=7.0)
+                        f"{offset / 1000:+.2f}", rich_escape(path))
+                     + (" " + _t("(Spicy Lyrics: kept for 30 days)") if spicy_at is not None else ""), seconds=7.0)
         try:
             self._start_lyrics_load(force=True)
         except Exception:
@@ -450,6 +461,7 @@ class LyricsMixin:
         d = self._local_lyrics_dir()
         if not os.path.isdir(d):
             return None
+        spicy_lyrics.expire_saved(d)
         try:
             names = {f.lower(): f for f in os.listdir(d)}
         except OSError:
