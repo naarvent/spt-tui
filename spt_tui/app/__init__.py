@@ -70,6 +70,9 @@ SCROLLBAR_CSS = (
     # ~window/hints width (the thumb) right under Now Playing, covering the hints. Textual
     # hides it (`scrollbar-size: 0 0` in Footer's DEFAULT_CSS) but app CSS wins over that.
     "Footer, Footer:focus { scrollbar-size-horizontal: 0; scrollbar-size-vertical: 0; }\n"
+    # An Input is a ScrollableContainer as well: with a long text that bar took its only line. It
+    # scrolls with the cursor without one.
+    "Input, Input:focus { scrollbar-size-horizontal: 0; scrollbar-size-vertical: 0; }\n"
 )
 
 _T = ".-transparent "

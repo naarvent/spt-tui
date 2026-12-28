@@ -288,6 +288,11 @@ def _dedupe(ids: List[str]) -> List[str]:
     return out
 
 
+def _section_label(entry: dict, default: Optional[str] = None) -> str:
+    from ..spotify.spotify_import import section_label      # lazy, like the matcher itself
+    return section_label(entry, default)
+
+
 class NavidromeImporter:
     """Progress messages are plain text (the UI escapes them: song names may hold "[").
     ``selection`` items: ``{"kind": "yt_playlist", "id", "name"}``,
@@ -453,7 +458,7 @@ class NavidromeImporter:
         out = []
         for i, src in enumerate(srcs, 1):
             self._check_cancel()
-            self.progress(_t("Matching '{}' on YouTube Music {}/{}…", label, i, len(srcs)))
+            self.progress(_t("Matching '{}' on YouTube Music {}/{}…", _section_label(entry, label), i, len(srcs)))
             try:
                 with self._timed("matching (cached ones are instant)"):
                     res = self.matcher.match_track(src)
@@ -975,7 +980,7 @@ class NavidromeImporter:
             except ImportCancelled:
                 self._keep_unreached(entry, tracks, i - 1)
                 raise
-            self.progress(_t("{} {}/{}: {}", entry["name"], i, n, t.get("name") or ""))
+            self.progress(_t("{} {}/{}: {}", _section_label(entry), i, n, t.get("name") or ""))
             self._repeat_fail = False
             try:
                 self._prefetch_from(tracks, i - 1)
@@ -1070,7 +1075,7 @@ class NavidromeImporter:
         self._fill_server_ids()
         for entry, tracks, artists, pl_key in groups:
             self._check_cancel()
-            self.progress(_t("Navidrome: {}…", entry["name"]))
+            self.progress(_t("Navidrome: {}…", _section_label(entry)))
             try:
                 if entry["kind"] == "artists":
                     ids = []

@@ -45,7 +45,7 @@ _PATTERNS: Dict[str, Tuple[str, ...]] = {
     # Only the Spicy Lyrics cache of <data>/lyrics: the .lrc / .ttml next to it are the
     # user's own synced lyrics (L, or files put there by hand), not a cache.
     "caches": ("covers", os.path.join("lyrics", "spicy_cache"), "lyrics_cache.json", "playlists_cache.json", "playlists_cache_*.json",
-               "radio_match_cache.json", "import_match_cache.json", "import_match_cache_*.json", "import_report.json",
+               "radio_match_cache.json", "import_match_cache.json", "import_match_cache_*.json", "import_report.json", "navidrome_unfinished.json",
                "local_index.json", "ytdlp_check.json", "update_check.json"),
     "history": ("history.jsonl", "history.jsonl.*", "session_*.json", "scrobble_queue*.json",
                 # Recently Played, and the migration's copy of the old library (it holds it too).

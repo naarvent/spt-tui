@@ -600,7 +600,9 @@ class OfflineStore:
 
     def untagged(self) -> List[str]:
         with self._lock:
-            return [k for k, e in self._load().items() if int(e.get("tagged") or 0) < TAG_LEVEL]
+            return [k for k, e in self._load().items() if int(e.get("tagged") or 0) < TAG_LEVEL
+                    # tagged .mp4 copies from before they were turned into .m4a
+                    or (self.tag_files and str(e.get("file") or "").lower().endswith(".mp4"))]
 
     def backfill_tags(self, info_fn: Callable[[dict], Optional[dict]] = None,
                       should_stop: Callable[[], bool] = None,
@@ -698,7 +700,8 @@ class OfflineStore:
                         if orig_name != e["file"]:
                             self._save()        # the old file is gone: the index must say so now
                 finally:
-                    for f in (work_copy, os.path.join(work_dir, os.path.splitext(os.path.basename(work_copy))[0] + ".opus")):
+                    for f in (work_copy, os.path.join(work_dir, os.path.splitext(os.path.basename(work_copy))[0] + ".opus"),
+                              os.path.join(work_dir, os.path.splitext(os.path.basename(work_copy))[0] + ".m4a")):
                         try:
                             os.remove(f)
                         except OSError:

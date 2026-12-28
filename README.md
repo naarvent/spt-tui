@@ -129,7 +129,7 @@ spt --help
 
 ### From a terminal or a status bar
 
-`spt now`, `spt next`, `spt prev`, `spt toggle` control the running app (Linux, needs `playerctl`); `spt doctor` checks the setup, `spt backup [folder]` saves your playlists and `spt theme import FILE.json` loads a theme.
+`spt now`, `spt next`, `spt prev`, `spt toggle` control the running app (Linux, needs `playerctl`); `spt doctor` checks the setup, `spt backup [folder]` saves your playlists and liked songs, and `spt theme import FILE.json` loads a theme.
 
 Waybar module:
 

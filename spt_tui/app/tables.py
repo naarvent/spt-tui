@@ -106,8 +106,8 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
             return False
         from textual.widgets.data_table import RowKey
         liked_map = getattr(table, "_liked_map", {}) or {}
-        playing_id = getattr(self, "_now_internal_track_id", None)
         present = table.rows
+        playing_row = self._playing_row(rows, getattr(table, "_context_uri", None))
         for i in sorted(set(indices)):
             if not (0 <= i < len(rows)) or not isinstance(rows[i], dict):
                 continue
@@ -115,11 +115,33 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
             if rk not in present:
                 continue     # filtered out by "/"
             r = rows[i]
-            playing = bool(r.get("id") and r.get("id") == playing_id)
+            playing = i == playing_row
             cells = self._track_cells(r, bool(liked_map.get(i, False)), playing, fields)
             for col, cell in zip(cols, cells):
                 table.update_cell(rk, col.key, cell, update_width=False)
         return True
+
+    def _playing_row(self, rows, context) -> Optional[int]:
+        """Index of the one row to mark as playing. A song repeated in a list: the copy the user
+        started, else the next copy after the last one marked there."""
+        playing = getattr(self, "_now_internal_track_id", None)
+        found = [(i, r.get("_pos", i)) for i, r in enumerate(rows)
+                 if isinstance(r, dict) and playing and r.get("id") == playing]
+        if not found:
+            return None
+        click = getattr(self, "_playing_click", None)
+        mark = getattr(self, "_playing_mark", None)
+        if click and click[:2] == (context, playing):
+            mark, self._playing_click = click, None
+        if mark and mark[0] == context:
+            if mark[1] == playing:
+                pick = next((f for f in found if f[1] == mark[2]), found[0])
+            else:
+                pick = next((f for f in found if f[1] > mark[2]), found[0])
+        else:
+            pick = found[0]
+        self._playing_mark = (context, playing, pick[1])
+        return pick[0]
 
     def _refresh_playing_highlight(self):
         """Re-paint the visible tracks table so the playing row is marked purple.
@@ -187,9 +209,10 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
         table._col_heart = self._heart_col(table)
         table.row_to_uri = {}; table.row_to_title = {}; table.row_to_id = {}
         playing_id = getattr(self, "_now_internal_track_id", None)
+        playing_row = self._playing_row(rows, context_uri)
         for i, r in enumerate(rows):
             liked = bool(liked_bools and i < len(liked_bools) and liked_bools[i])
-            playing = bool(r.get("id") and r.get("id") == playing_id)
+            playing = i == playing_row
             table.add_row(*self._track_cells(r, liked, playing, fields), key=i)
             table.row_to_uri[i] = r["uri"]
             table.row_to_title[i] = f"{r['title']} {GLYPHS['sep']} {r['artist']}"
@@ -247,10 +270,11 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
         vis = getattr(table, "_filter_rows", None)
         if tokens and vis is None:
             vis = table._filter_rows = []
+        playing_row = self._playing_row(list(model) + list(new_rows), getattr(table, "_context_uri", None))
         for j, r in enumerate(new_rows):
             i = start + j
             liked = bool(liked_map.get(i, False))
-            playing = bool(r.get("id") and r.get("id") == playing_id)
+            playing = i == playing_row
             shown = (not tokens) or self._row_matches_filter(r, tokens)
             if shown and tokens:
                 vis.append(i)
@@ -777,9 +801,10 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
         fields = getattr(table, "_track_fields", ["dl", "heart", "title", "artist", "album", "dur", "added"])
         vis = table._filter_rows = self._visible_indices(table, rows)
         shown = None if vis is None else set(vis)
+        playing_row = self._playing_row(rows, getattr(table, "_context_uri", None))
         for i, r in enumerate(rows):
             liked = bool(liked_map.get(i, False))
-            playing = bool(r.get("id") and r.get("id") == playing_id)
+            playing = i == playing_row
             try:
                 if shown is not None and i not in shown:
                     raise _SkipRow
@@ -903,6 +928,14 @@ class TablesMixin(DetailViewsMixin, TableColumnsMixin, ViewFilterMixin):
                     ctx_pos = mr['_pos']
             except Exception:
                 warn_ignored()
+
+            try:
+                clicked = table._model_rows[int(idx)].get("id")
+                self._playing_click = (ctx_uri, clicked, ctx_pos)
+                if clicked == getattr(self, "_now_internal_track_id", None):
+                    self._refresh_playing_highlight()     # another copy of the song already playing
+            except Exception:
+                logger.debug("playing copy not noted", exc_info=True)
 
             def announce(msg, warn=False):
                 try:

@@ -92,7 +92,7 @@ def theme(args) -> int:
 
 
 def backup(args) -> int:
-    """Your own playlists to .json + .m3u8 (restore them with Library > Import Playlists)."""
+    """Your own playlists and liked songs to .json + .m3u8 (restore them with Library > Import Playlists)."""
     from .library import playlist_io as pio
     from .providers import create_provider
     provider, notice = create_provider()
@@ -134,7 +134,18 @@ def backup(args) -> int:
         offset += len(items)
         if not items or not page.get("next"):
             break
-    print(f"{done} playlists saved" + (f", {skipped} of other people left out" if skipped else ""))
+    liked = 0
+    if getattr(getattr(provider, "capabilities", None), "can_like", True):
+        try:
+            tracks = pio.fetch_playlist_tracks(provider, "liked", None)
+            if tracks:
+                res = pio.export_playlist("Liked Songs", tracks, provider.name, directory=directory)
+                print(f"{res['count']:5d}  {res['m3u']}")
+                liked = res["count"]
+        except Exception as exc:
+            failed += 1
+            print(f"failed: liked songs: {type(exc).__name__}", file=sys.stderr)
+    print(f"{done} playlists saved" + (f", {liked} liked songs" if liked else "") + (f", {skipped} of other people left out" if skipped else ""))
     return 1 if failed else 0
 
 

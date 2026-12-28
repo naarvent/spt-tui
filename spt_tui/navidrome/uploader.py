@@ -20,6 +20,7 @@ Passwords are never written here: the caller passes them in (from the keyring).
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -85,9 +86,14 @@ class UploadError(RuntimeError):
     unreachable), so the run stops. Decided by this flag, not by the message,
     which is translated."""
 
-    def __init__(self, *args, fatal: bool = False):
+    def __init__(self, *args, fatal: bool = False, refused: bool = False):
         super().__init__(*args)
         self.fatal = fatal
+        self.refused = refused          # the server said no to a PUT: it wrote nothing
+
+
+NOT_WEBDAV = ("This address does not accept uploads (405). Check that the WebDAV URL is the one of your "
+              "WebDAV server, not Navidrome's.")
 
 
 PART_MAX_BYTES = 180       # leaves room for "NN - ", " [id]" and the extension
@@ -176,7 +182,9 @@ class WebDAVClient:
         r = self._req("PROPFIND", "", headers={"Depth": "0"})
         if r.status_code in (401, 403):
             raise UploadError(_t("The WebDAV server refused the user/password."), fatal=True)
-        if r.status_code >= 400 and r.status_code != 405:
+        if r.status_code == 405:        # a web page or Navidrome itself, not WebDAV
+            raise UploadError(_t(NOT_WEBDAV), fatal=True)
+        if r.status_code >= 400:
             raise UploadError(_t("The WebDAV server answered {}.", r.status_code))
 
     RETRY_WAITS = (2.0, 6.0, 15.0)      # a single dropped connection must not end a long import
@@ -274,9 +282,12 @@ class WebDAVClient:
         with open(local_path, "rb") as fh:
             r = self._req("PUT", rel, data=fh)
         if r.status_code in (401, 403):
-            raise UploadError(_t("The WebDAV server refused the user/password (or no write permission)."), fatal=True)
+            raise UploadError(_t("The WebDAV server refused the user/password (or no write permission)."), fatal=True,
+                              refused=True)
+        if r.status_code == 405:
+            raise UploadError(_t(NOT_WEBDAV), fatal=True, refused=True)
         if r.status_code not in (200, 201, 204):
-            raise UploadError(_t("The upload was refused ({}).", r.status_code))
+            raise UploadError(_t("The upload was refused ({}).", r.status_code), refused=r.status_code < 500)
 
 
 def start_scan(subsonic_url: str, user: str, password: str, *, session=None, timeout: float = 20.0) -> bool:
@@ -299,10 +310,41 @@ def start_scan(subsonic_url: str, user: str, password: str, *, session=None, tim
         return False
 
 
+UNFINISHED_FILE = "navidrome_unfinished.json"
+_UNFINISHED_LOCK = threading.Lock()
+
+
+def unfinished(url: str, add: Optional[bool] = None) -> bool:
+    """Whether a PUT to ``url`` was started and never confirmed (cut, or spt closed): the file
+    there is ours and incomplete, so it is sent again over it. ``add`` notes or clears it."""
+    from .. import config
+    from ..library.local_library import atomic_write_json
+    path = os.path.join(config.CACHE_DIR, UNFINISHED_FILE)
+    with _UNFINISHED_LOCK:
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                urls = set(json.load(fh))
+        except (OSError, ValueError, TypeError):
+            urls = set()
+        was = url in urls
+        if add is not None and add != was:
+            urls ^= {url}
+            try:
+                atomic_write_json(path, sorted(urls))
+            except OSError:
+                logger.debug("could not note the unfinished upload", exc_info=True)
+        return was
+
+
+def _address(client, rel: str) -> str:
+    url = getattr(client, "url", None)
+    return url(rel) if callable(url) else rel
+
+
 def free_name(client, rel: str, path: str, track: dict, lyrics, owned: bool, tag: str) -> str:
     """``rel``, unless a file this app never sent is there with other content (the user's own rip of
     the same song): then ``rel`` with ``tag``, so nothing of theirs is overwritten."""
-    if owned or not client.exists(rel):
+    if owned or unfinished(_address(client, rel)) or not client.exists(rel):
         return rel
     try:
         if client.exists(rel, size=os.path.getsize(path)):
@@ -347,7 +389,13 @@ def put_checked(client, rel: str, path: str, track: dict,
             size = os.path.getsize(tmp)
             if client.exists(rel, size=size):
                 return False, size
-        client.put(rel, up)
+        unfinished(_address(client, rel), True)
+        try:
+            client.put(rel, up)
+        except UploadError as exc:
+            if exc.refused:
+                unfinished(_address(client, rel), False)
+            raise
         size = os.path.getsize(up)
     finally:
         if tmp and os.path.exists(tmp):
@@ -357,6 +405,7 @@ def put_checked(client, rel: str, path: str, track: dict,
                 logger.debug("could not delete the lyrics copy %s", tmp)
     if not client.exists(rel, size=size):
         raise UploadError(_t("The server does not have the whole file after the upload."))
+    unfinished(_address(client, rel), False)
     return True, size
 
 

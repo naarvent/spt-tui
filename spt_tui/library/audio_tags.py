@@ -88,17 +88,19 @@ def sniff_mime(data: bytes) -> str:
     return "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
 
 
-def remux_to_opus(path: str, *, timeout: float = 120.0) -> Optional[str]:
-    """``x.webm`` -> ``x.opus`` (same audio, Ogg container). The original is
-    removed only after the new file is complete. None on any failure."""
+def remux_to_opus(path: str, *, timeout: float = 120.0, ext: str = ".opus",
+                  container: str = "ogg") -> Optional[str]:
+    """``x.webm`` -> ``x.opus`` (same audio, Ogg container), or with ``ext`` / ``container`` the
+    audio of an ``.mp4`` with video -> ``.m4a``. The original is removed only after the new file
+    is complete. None on any failure."""
     exe = shutil.which("ffmpeg")
     if not exe:
         return None
-    dest = os.path.splitext(path)[0] + ".opus"
+    dest = os.path.splitext(path)[0] + ext
     tmp = dest + ".remux"
     try:
         r = subprocess.run([exe, "-v", "error", "-y", "-i", path, "-map", "0:a:0", "-map_metadata", "-1",
-                            "-c", "copy", "-f", "ogg", tmp],
+                            "-c", "copy", "-f", container, tmp],
                            capture_output=True, text=True, timeout=timeout, check=False)
         if r.returncode != 0 or not os.path.isfile(tmp) or os.path.getsize(tmp) <= 0:
             logger.info("audio_tags: remux of %s failed: %s", os.path.basename(path), (r.stderr or "").strip()[:200])
@@ -210,6 +212,11 @@ def write_tags_ex(path: str, track: dict, extra: Optional[dict] = None) -> Tuple
             if not work:
                 return None, False
             ext = ".opus"
+        elif ext == ".mp4":                 # a video: no server takes it, keep the audio alone
+            work = remux_to_opus(path, ext=".m4a", container="mp4")
+            if not work:
+                return None, False
+            ext = ".m4a"
         if ext in (".opus",):
             from mutagen.oggopus import OggOpus
             _write_ogg(work, info, OggOpus)

@@ -1,7 +1,7 @@
 """Check a playlist of the user's own: repeated and unavailable songs, and remove the repeats."""
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from ..config import logger
 
@@ -52,16 +52,19 @@ def check(rows: List[dict]) -> Tuple[List[str], int]:
     return list(dups), sum(1 for r in rows if not r["playable"])
 
 
-def remove_duplicates(provider, playlist_id: str) -> int:
+def remove_duplicates(provider, playlist_id: str, taken: Optional[list] = None) -> int:
     """Keep the first of each repeated song, where it was. The Web API removes every copy of a
-    song at once, so each is removed and put back. Returns how many entries went away."""
+    song at once, so each is removed and put back. Returns how many entries went away; ``taken``
+    gets their ``(uri, position before)``, to undo it."""
     rows = entries(provider, playlist_id)
     dups, _missing = check(rows)
     if not dups:
         return 0
     final, seen = [], set()                 # what the playlist must look like afterwards
-    for r in rows:
+    extra = []
+    for i, r in enumerate(rows):
         if r["uri"] in dups and r["uri"] in seen:
+            extra.append((r["uri"], i))
             continue
         seen.add(r["uri"])
         final.append(r["uri"])
@@ -91,4 +94,6 @@ def remove_duplicates(provider, playlist_id: str) -> int:
         raise RuntimeError(f"{len(failed)} songs could not be put back; the playlist was exported first")
     if error is not None:
         raise error
+    if taken is not None:
+        taken.extend(extra)
     return gone

@@ -18,9 +18,9 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - **Open in Spotify** (`Z`), and "Spotify" in the player bar.
 - **Disconnect Spotify** in Settings › Privacy: token, logins, caches and listening history.
 - [Privacy policy](PRIVACY.md) and [terms of use](TERMS.md).
-- **Playlist care:** check your playlist for repeated and unavailable songs and remove the repeats (`D`); undo the last removal (`U`).
+- **Playlist care:** check your playlist for repeated and unavailable songs and remove the repeats (`D`); undo the last removal or the removed repeats (`U`).
 - **Sleep timer** (`T`), **mini mode** (`V`), **command palette** (`Ctrl+P`) and a short optional **tour**.
-- **Terminal commands:** `spt now` (`--waybar` for a Waybar module), `next`, `prev`, `toggle`, `doctor`, `backup`, `theme import`.
+- **Terminal commands:** `spt now` (`--waybar` for a Waybar module), `next`, `prev`, `toggle`, `doctor`, `backup` (your playlists and liked songs), `theme import`.
 - Importable themes (examples in `themes/`).
 
 ### Changed
@@ -37,6 +37,11 @@ How to write an entry: [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 - Uploading to Navidrome/WebDAV never overwrites a file of yours with the same name, and a server that does not answer no longer gets a second copy of a playlist.
 - Switching source during an import could stop the wrong player or send queued songs to the new source.
 - "Delete data" also removes leftover copies of the password file.
+- A song repeated in a list is marked as playing only once, on the copy that sounds.
+- Send to Navidrome says when the WebDAV URL does not take uploads (for instance Navidrome's own address) instead of failing song by song, and an upload cut halfway is finished, not copied again.
+- Downloads that arrive as `.mp4` with video are kept as audio, so the server takes them.
+- Long values in text fields are readable again, and nothing is left on screen after closing Import Playlists.
+- The progress of an import follows a change of language.
 - Smaller fixes: saved singles, the Devices screen, emptied saved lists, offline copies.
 
 ## [v1.2.0] - 2026-12-26

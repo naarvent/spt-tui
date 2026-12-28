@@ -559,6 +559,11 @@ def apply_to_app(app, keymap: Keymap) -> None:
         if keys:
             mine.append(Binding(keys, kd.action, t(kd.label), show=kd.show and kd.action not in hidden,
                                 id=kd.action))
+    # The command palette's key is added to the running app by App.__init__, not to the class.
+    have = {b.action for b in kept}
+    for blist in app._bindings.key_to_bindings.values():
+        kept += [b for b in blist if b.action in ("command_palette", "app.command_palette")
+                 and b.action not in have]
     app._bindings = BindingsMap(kept + mine)
     try:
         app.refresh_bindings()

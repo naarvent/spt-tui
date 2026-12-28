@@ -472,11 +472,9 @@ class SavedViewsMixin:
 
     def _open_import_playlists(self):
         try:
-            self._new_view_token('import_input', '')
-            right = self._clear_right()
+            # The card opens over the current view, which stays: whatever was painted here
+            # remained on screen after Esc.
             _text, _hint = self._import_prompt_texts()
-            right.update(_t("[b]Import playlists[/b]\n[dim]Fill it in in the window (Esc cancels).[/dim]"))
-            self.level = self.LVL_VIEW
             if len(getattr(self, "screen_stack", ()) or ()) > 1:
                 return
             from .playlist_dialogs import ImportPlaylistsScreen

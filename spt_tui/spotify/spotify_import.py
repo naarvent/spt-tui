@@ -655,6 +655,12 @@ class TrackMatcher:
                 for k in self.SECTIONS:
                     if not isinstance(d.get(k), dict):      # missing, or null / a list in a damaged file
                         d[k] = {}
+                for k in ("tracks", "albums", "artists", "synced"):     # entries edited by hand
+                    d[k] = {i: v for i, v in d[k].items() if isinstance(v, dict)}
+                for e in d["tracks"].values():
+                    for part in ("track", "src"):
+                        if part in e and not isinstance(e[part], dict):
+                            del e[part]
                 _expire_source_data(d["tracks"])
                 return d
         except FileNotFoundError:
@@ -1163,6 +1169,16 @@ class ImportCancelled(Exception):
     pass
 
 
+_SECTION_NAMES = {"liked": "Liked Songs", "albums": "Saved Albums", "artists": "Followed Artists"}
+
+
+def section_label(entry: dict, default: Optional[str] = None) -> str:
+    """Progress name of an import entry. Liked Songs, albums and artists are translated now, not
+    when the job started (the language may have changed since); a playlist keeps its own name."""
+    fixed = _SECTION_NAMES.get(entry.get("kind"))
+    return _t(fixed) if fixed else (entry["name"] if default is None else default)
+
+
 class SpotifyImporter:
     """Run an import of the selected items. ``selection`` is a list of
     ``{"kind": "playlist", "id", "name"}`` / ``{"kind": "liked"}`` /
@@ -1202,7 +1218,7 @@ class SpotifyImporter:
         n = len(tracks)
         for i, src in enumerate(tracks, 1):
             self._check_cancel()
-            self.progress(_t("Importing '{}' {}/{}…", label, i, n))
+            self.progress(_t("Importing '{}' {}/{}…", section_label(entry, label), i, n))
             try:
                 res = (self.matcher.match_track(src, recheck_old=True) if getattr(self, "recheck_old", False)
                        else self.matcher.match_track(src))
@@ -1339,7 +1355,7 @@ class SpotifyImporter:
         found = []
         for i, src in enumerate(srcs, 1):
             self._check_cancel()
-            self.progress(_t("Importing '{}' {}/{}…", label, i, len(srcs)))
+            self.progress(_t("Importing '{}' {}/{}…", section_label(entry), i, len(srcs)))
             try:
                 res = self.matcher.match_named(kind, src)
                 self._consecutive_errors = 0

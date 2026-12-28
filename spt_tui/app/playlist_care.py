@@ -37,7 +37,10 @@ class PlaylistCareMixin:
                     # A copy on disk first: the songs are removed and added back.
                     saved = pio.export_playlist(name, pio.fetch_playlist_tracks(prov, "playlist", pid), prov.name,
                                                 playlist_id=pid)
-                    n = playlist_tools.remove_duplicates(prov, pid)
+                    taken: list = []
+                    n = playlist_tools.remove_duplicates(prov, pid, taken)
+                    if taken:
+                        self._last_removed = (pid, taken)     # U puts them back
                     self._invalidate_playlist_cache(pid)
                     self._io_say(_t("[b]Removed {} repeats.[/b] Copy of how it was: {}", n,
                                     rich_escape(saved["json"])), seconds=12)
@@ -64,17 +67,26 @@ class PlaylistCareMixin:
             self._notify(_t("Nothing to put back."), warn=True)
             return
         self._last_removed = None
-        pid, uri, position = last
+        if len(last) == 2:                      # the repeats D removed: (uri, position), ascending
+            pid, songs = last
+        else:
+            pid, uri, position = last
+            songs = [(uri, position)]
         prov = self.spotify
 
         def work() -> None:
+            done = 0
             try:
-                kw = {"position": position} if position is not None else {}
-                prov.ensure().playlist_add_items(pid, [uri], **kw)
+                sp = prov.ensure()
+                for uri, position in songs:
+                    kw = {"position": position} if position is not None else {}
+                    sp.playlist_add_items(pid, [uri], **kw)
+                    done += 1
                 self._invalidate_playlist_cache(pid)
                 self.call_from_thread(self._notify, _t("[b]Put back[/b] into the playlist."))
             except Exception:
                 logger.exception("undo remove failed")
-                self._last_removed = last
+                self._last_removed = (pid, songs[done:])     # U again goes on from here
+                self._invalidate_playlist_cache(pid)
                 self.call_from_thread(self._notify, _t("[b]Could not put it back.[/b]"), warn=True)
         threading.Thread(target=work, name="spt-undo", daemon=True).start()

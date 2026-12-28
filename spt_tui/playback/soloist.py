@@ -88,7 +88,10 @@ def install_archive(archive: str, cache_dir: str) -> str:
                     shutil.copyfileobj(t.extractfile(member), out)
         os.chmod(tmp, 0o755)
         path = os.path.join(dest, name)
-        os.replace(tmp, path)
+        try:
+            os.replace(tmp, path)
+        except PermissionError as exc:      # Windows: the program is running
+            raise ValueError("Soloist is running: stop the playback or close spt, then try again") from exc
         return path
     except (tarfile.TarError, zipfile.BadZipFile, EOFError, zlib.error) as exc:
         raise ValueError("the archive is damaged or unfinished") from exc

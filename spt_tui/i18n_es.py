@@ -2190,6 +2190,8 @@ ES: Dict[str, str] = {
         "La URL de WebDAV debe empezar por http:// o https://",
     "The WebDAV server refused the user/password.":
         "El servidor WebDAV rechazó el usuario/contraseña.",
+    "This address does not accept uploads (405). Check that the WebDAV URL is the one of your WebDAV server, not Navidrome's.":
+        "Esta dirección no admite subidas (405). Comprueba que la URL WebDAV sea la de tu servidor WebDAV, no la de Navidrome.",
     "The WebDAV server answered {}.":
         "El servidor WebDAV respondió {}.",
     "Could not reach the WebDAV server ({}).":
